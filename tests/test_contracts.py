@@ -331,6 +331,164 @@ class TestOpenApi31Contract(unittest.TestCase):
             )
         )
 
+    def test_openapi_notices_rights_resolve_and_propagation_contracts(self) -> None:
+        # Missing Idempotency-Key on new mutating endpoints must be caught
+        for path_key in (
+            "/v1/notices",
+            "/v1/rights-requests/{requestId}/resolve",
+            "/v1/propagation/dispatch",
+            "/v1/propagation/tasks/{taskId}/ack",
+        ):
+            mutated = copy.deepcopy(self.spec)
+            mutated["paths"][path_key]["post"]["parameters"] = [
+                p
+                for p in mutated["paths"][path_key]["post"]["parameters"]
+                if p.get("$ref") != "#/components/parameters/IdempotencyKeyHeader"
+            ]
+            errs = vc.validate_openapi_contract(mutated)
+            self.assertTrue(any("Idempotency-Key" in e for e in errs), (path_key, errs))
+
+        # Positive & negative Notice payloads
+        create_notice = {
+            "purposeCode": "ROAMING_TOKEN_SYNC",
+            "noticeVersion": "v2.0.0",
+            "language": "tr",
+            "title": "Roaming Token Sync Notice v2",
+            "content": "Updated KVKK Art. 10 notice for cross-border roaming token sync.",
+            "contentHash": "sha256:" + _sha256_hex("notice-v2"),
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                create_notice,
+                {"$ref": "#/components/schemas/CreateNoticeRequest"},
+                self.spec,
+            ),
+            [],
+        )
+        bad_notice = copy.deepcopy(create_notice)
+        bad_notice["contentHash"] = "sha256:not-hex"
+        self.assertTrue(
+            vc.validate_instance(
+                bad_notice,
+                {"$ref": "#/components/schemas/CreateNoticeRequest"},
+                self.spec,
+            )
+        )
+
+        # Positive & negative RightsRequest / ResolveRightsRequest payloads
+        create_withdrawal = {
+            "driverRef": "drv_test_driver_alpha_001",
+            "requestType": "WITHDRAWAL",
+            "scopeGrantIds": ["22222222-2222-4222-8222-222222222222"],
+            "reason": "Driver withdrew roaming consent",
+            "preferredLanguage": "tr",
+            "channel": "MOBILE_APP",
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                create_withdrawal,
+                {"$ref": "#/components/schemas/CreateRightsRequest"},
+                self.spec,
+            ),
+            [],
+        )
+        resolve_req = {
+            "status": "RESOLVED",
+            "handledByRef": "dpo_reviewer_01",
+            "resolutionSummary": "Revoked active grants and queued hub propagation.",
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                resolve_req,
+                {"$ref": "#/components/schemas/ResolveRightsRequest"},
+                self.spec,
+            ),
+            [],
+        )
+        rights_record = {
+            "requestId": "99999999-9999-4999-8999-999999999999",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 2,
+            "driverRef": "drv_test_driver_alpha_001",
+            "requestType": "ERASURE",
+            "status": "RESOLVED",
+            "scopeGrantIds": [],
+            "revokedGrantIds": ["22222222-2222-4222-8222-222222222222"],
+            "preferredLanguage": "tr",
+            "channel": "MOBILE_APP",
+            "submittedAt": "2026-11-17T10:00:00Z",
+            "targetDueAt": "2026-11-24T10:00:00Z",
+            "legalDueAt": "2026-12-17T10:00:00Z",
+            "fulfilledAt": "2026-11-17T10:05:00Z",
+            "updatedAt": "2026-11-17T10:05:00Z",
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                rights_record,
+                {"$ref": "#/components/schemas/RightsRequestRecord"},
+                self.spec,
+            ),
+            [],
+        )
+
+        # Positive & negative Propagation payloads
+        prop_task = {
+            "taskId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "tenantId": "tr-evpnc-emsp-01",
+            "grantId": "22222222-2222-4222-8222-222222222222",
+            "revocationEventId": "77777777-7777-4777-8777-777777777772",
+            "grantVersion": 2,
+            "driverRef": "drv_test_driver_alpha_001",
+            "hubId": "hubject",
+            "purposeCode": "ROAMING_TOKEN_SYNC",
+            "reasonCode": "USER_WITHDREW_CONSENT",
+            "status": "PENDING",
+            "attemptCount": 0,
+            "maxAttempts": 3,
+            "createdAt": "2026-11-17T10:10:00Z",
+            "dueAt": "2026-11-17T10:25:00Z",
+            "slaBreached": False,
+            "lastAttemptAt": None,
+            "deliveredAt": None,
+            "lastError": None,
+            "hubAckReference": None,
+            "correlationId": "corr-prop-0001",
+            "updatedAt": "2026-11-17T10:10:00Z",
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                prop_task,
+                {"$ref": "#/components/schemas/PropagationTaskRecord"},
+                self.spec,
+            ),
+            [],
+        )
+        bad_prop_task = copy.deepcopy(prop_task)
+        bad_prop_task["grantVersion"] = 1
+        self.assertTrue(
+            vc.validate_instance(
+                bad_prop_task,
+                {"$ref": "#/components/schemas/PropagationTaskRecord"},
+                self.spec,
+            )
+        )
+        dispatch_resp = {
+            "tenantId": "tr-evpnc-emsp-01",
+            "processedCount": 1,
+            "deliveredCount": 1,
+            "retryableFailureCount": 0,
+            "deadLetterCount": 0,
+            "tasks": [prop_task],
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                dispatch_resp,
+                {"$ref": "#/components/schemas/DispatchPropagationResponse"},
+                self.spec,
+            ),
+            [],
+        )
+
 
 class TestAsyncApi30Contract(unittest.TestCase):
     @classmethod
@@ -511,6 +669,126 @@ class TestAsyncApi30Contract(unittest.TestCase):
             ),
             [],
         )
+
+    def test_asyncapi_notices_rights_and_propagation_events(self) -> None:
+        notice_env = {
+            "eventId": "77777777-7777-4777-8777-777777777774",
+            "eventType": "NoticePublished",
+            "eventVersion": 1,
+            "specVersion": "1.0",
+            "occurredAt": "2026-11-17T10:20:00Z",
+            "source": "urn:evpnc:service:consent-registry",
+            "subject": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "tenantId": "tr-evpnc-emsp-01",
+            "correlationId": "corr-notice-0001",
+            "dataClassification": "public",
+            "payload": {
+                "noticeId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+                "tenantId": "tr-evpnc-emsp-01",
+                "purposeCode": "ROAMING_TOKEN_SYNC",
+                "noticeVersion": "v2.0.0",
+                "language": "tr",
+                "contentHash": "sha256:" + _sha256_hex("notice-v2"),
+                "status": "ACTIVE",
+                "publishedAt": "2026-11-17T10:20:00Z",
+            },
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                notice_env,
+                {"$ref": "#/components/schemas/NoticePublishedEnvelope"},
+                self.spec,
+            ),
+            [],
+        )
+
+        rights_env = {
+            "eventId": "77777777-7777-4777-8777-777777777775",
+            "eventType": "RightsRequestChanged",
+            "eventVersion": 1,
+            "specVersion": "1.0",
+            "occurredAt": "2026-11-17T10:21:00Z",
+            "source": "urn:evpnc:service:consent-registry",
+            "subject": "99999999-9999-4999-8999-999999999999",
+            "tenantId": "tr-evpnc-emsp-01",
+            "correlationId": "corr-rights-0001",
+            "dataClassification": "pseudonymous",
+            "payload": {
+                "requestId": "99999999-9999-4999-8999-999999999999",
+                "tenantId": "tr-evpnc-emsp-01",
+                "version": 2,
+                "driverRef": "drv_test_driver_alpha_001",
+                "rightType": "ERASURE",
+                "status": "RESOLVED",
+                "revokedGrantIds": ["22222222-2222-4222-8222-222222222222"],
+                "targetDueAt": "2026-11-24T10:20:00Z",
+                "legalDueAt": "2026-12-17T10:20:00Z",
+                "changedAt": "2026-11-17T10:21:00Z",
+            },
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                rights_env,
+                {"$ref": "#/components/schemas/RightsRequestChangedEnvelope"},
+                self.spec,
+            ),
+            [],
+        )
+
+        prop_env = {
+            "eventId": "77777777-7777-4777-8777-777777777776",
+            "eventType": "RevocationPropagationStatusChanged",
+            "eventVersion": 1,
+            "specVersion": "1.0",
+            "occurredAt": "2026-11-17T10:22:00Z",
+            "source": "urn:evpnc:service:consent-registry",
+            "subject": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "tenantId": "tr-evpnc-emsp-01",
+            "correlationId": "corr-prop-0001",
+            "dataClassification": "pseudonymous",
+            "payload": {
+                "taskId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                "tenantId": "tr-evpnc-emsp-01",
+                "grantId": "22222222-2222-4222-8222-222222222222",
+                "grantVersion": 2,
+                "driverRef": "drv_test_driver_alpha_001",
+                "hubId": "hubject",
+                "purposeCode": "ROAMING_TOKEN_SYNC",
+                "reasonCode": "DPO_ORDER",
+                "status": "DELIVERED",
+                "attemptCount": 1,
+                "dueAt": "2026-11-17T10:36:00Z",
+                "deliveredAt": "2026-11-17T10:22:00Z",
+                "changedAt": "2026-11-17T10:22:00Z",
+            },
+        }
+        self.assertEqual(
+            vc.validate_instance(
+                prop_env,
+                {"$ref": "#/components/schemas/RevocationPropagationEnvelope"},
+                self.spec,
+            ),
+            [],
+        )
+
+        # Negative: grantVersion must be >= 2 for revocation propagation event
+        bad_prop_env = copy.deepcopy(prop_env)
+        bad_prop_env["payload"]["grantVersion"] = 1
+        self.assertTrue(
+            vc.validate_instance(
+                bad_prop_env,
+                {"$ref": "#/components/schemas/RevocationPropagationEnvelope"},
+                self.spec,
+            )
+        )
+
+        # Cross-contract enum mismatch detection
+        oa_spec = vc.load_yaml_file(REPO_ROOT / "openapi" / "consent-v1.yaml")
+        schemas, _ = vc.validate_json_schemas(REPO_ROOT / "schemas")
+        bad_aa = copy.deepcopy(self.spec)
+        bad_aa["components"]["schemas"]["PropagationStatus"]["enum"].remove("DEAD_LETTER")
+        align_errs = vc.validate_cross_contract_alignment(oa_spec, bad_aa, schemas)
+        self.assertTrue(any("PropagationStatus" in e for e in align_errs), align_errs)
 
 
 class TestJsonSchemasPayloads(unittest.TestCase):

@@ -88,6 +88,73 @@ channels:
           max.compaction.lag.ms: 86400000
           delete.retention.ms: 86400000
         bindingVersion: 0.5.0
+  noticePublished:
+    address: ev.consent.notice-published.v1
+    title: Consent Notice Published Events
+    description: |
+      Compacted state topic keyed by `noticeId` carrying `NoticePublished` events whenever a
+      versioned privacy notice becomes `ACTIVE` (`RC-CAT-003`).
+    messages:
+      NoticePublished:
+        $ref: '#/components/messages/NoticePublished'
+    bindings:
+      kafka:
+        topic: ev.consent.notice-published.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
+  rightsRequestChanged:
+    address: ev.consent.rights-request-changed.v1
+    title: Data-Subject Rights Request State Changes
+    description: |
+      Compacted state topic keyed by `requestId` carrying `RightsRequestChanged` events under
+      KVKK Art. 11, including any grants automatically revoked on `ERASURE` or `WITHDRAWAL`.
+    messages:
+      RightsRequestChanged:
+        $ref: '#/components/messages/RightsRequestChanged'
+    bindings:
+      kafka:
+        topic: ev.consent.rights-request-changed.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
+  revocationPropagationChanged:
+    address: ev.consent.revocation-propagation.v1
+    title: Revocation Propagation Task Status Changes
+    description: |
+      Compacted state topic keyed by `taskId` tracking `RevocationPropagationStatusChanged`
+      transitions (`PENDING`, `DELIVERED`, `FAILED_RETRYABLE`, `DEAD_LETTER`) within the 15-minute
+      `RC-REV-002` SLA.
+    messages:
+      RevocationPropagationStatusChanged:
+        $ref: '#/components/messages/RevocationPropagationStatusChanged'
+    bindings:
+      kafka:
+        topic: ev.consent.revocation-propagation.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
 operations:
   publishRoamingGrantActive:
     action: send
@@ -166,6 +233,96 @@ operations:
             - consent-decision-pdp
             - hub-gateway-readmodel
         bindingVersion: 0.5.0
+  publishNoticePublished:
+    action: send
+    channel:
+      $ref: '#/channels/noticePublished'
+    title: Publish NoticePublished event
+    summary: Emitted via transactional outbox when a new consent notice version is published.
+    messages:
+      - $ref: '#/channels/noticePublished/messages/NoticePublished'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeNoticePublished:
+    action: receive
+    channel:
+      $ref: '#/channels/noticePublished'
+    title: Consume NoticePublished events
+    summary: Consumed by driver portals and consent audit archiver.
+    messages:
+      - $ref: '#/channels/noticePublished/messages/NoticePublished'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - driver-portal-cache
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
+  publishRightsRequestChanged:
+    action: send
+    channel:
+      $ref: '#/channels/rightsRequestChanged'
+    title: Publish RightsRequestChanged event
+    summary: Emitted via transactional outbox when a KVKK Art. 11 rights request is created or transitioned.
+    messages:
+      - $ref: '#/channels/rightsRequestChanged/messages/RightsRequestChanged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeRightsRequestChanges:
+    action: receive
+    channel:
+      $ref: '#/channels/rightsRequestChanged'
+    title: Consume RightsRequestChanged events
+    summary: Consumed by DPO workflow read model and consent audit archiver.
+    messages:
+      - $ref: '#/channels/rightsRequestChanged/messages/RightsRequestChanged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - dpo-workflow-readmodel
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
+  publishRevocationPropagationChanged:
+    action: send
+    channel:
+      $ref: '#/channels/revocationPropagationChanged'
+    title: Publish RevocationPropagationStatusChanged event
+    summary: Emitted when a revocation propagation task is enqueued, retried, delivered, or dead-lettered (`RC-REV-002`).
+    messages:
+      - $ref: '#/channels/revocationPropagationChanged/messages/RevocationPropagationStatusChanged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeRevocationPropagationChanges:
+    action: receive
+    channel:
+      $ref: '#/channels/revocationPropagationChanged'
+    title: Consume RevocationPropagationStatusChanged events
+    summary: Consumed by propagation workers and SLA alerting monitors.
+    messages:
+      - $ref: '#/channels/revocationPropagationChanged/messages/RevocationPropagationStatusChanged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - propagation-worker
+            - sla-monitor
+        bindingVersion: 0.5.0
 components:
   securitySchemes:
     mutualTls:
@@ -220,6 +377,51 @@ components:
             $ref: '#/components/schemas/SafeguardKey'
           schemaIdLocation: header
           bindingVersion: 0.5.0
+    NoticePublished:
+      name: NoticePublished
+      title: NoticePublished Event
+      summary: Published when a new consent notice version becomes active with canonical SHA-256 digest (`RC-CAT-003`).
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/NoticePublishedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/NoticeKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
+    RightsRequestChanged:
+      name: RightsRequestChanged
+      title: RightsRequestChanged Event
+      summary: Published when a KVKK Art. 11 data-subject rights request is submitted or resolved.
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/RightsRequestChangedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/RightsRequestKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
+    RevocationPropagationStatusChanged:
+      name: RevocationPropagationStatusChanged
+      title: RevocationPropagationStatusChanged Event
+      summary: Published when a roaming-hub revocation propagation task changes delivery status (`RC-REV-002`).
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/RevocationPropagationEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/PropagationTaskKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
   schemas:
     Uuid:
       type: string
@@ -250,6 +452,21 @@ components:
       format: uuid
       pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
       description: Compacted topic partition key (`safeguardId`), never a personal identifier.
+    NoticeKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`noticeId`), never a personal identifier.
+    RightsRequestKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`requestId`), never a personal identifier.
+    PropagationTaskKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`taskId`), never a personal identifier.
     DataClassification:
       type: string
       enum:
@@ -280,6 +497,48 @@ components:
         - WEB_PORTAL
         - EDEVLET_BRIDGE
         - DPO_CONSOLE
+    NoticeStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - SUPERSEDED
+        - WITHDRAWN
+    RightsRequestType:
+      type: string
+      enum:
+        - ACCESS
+        - EXPORT
+        - RECTIFICATION
+        - ERASURE
+        - WITHDRAWAL
+        - OBJECTION
+        - RESTRICTION
+    RightsRequestStatus:
+      type: string
+      enum:
+        - OPEN
+        - IN_PROGRESS
+        - RESOLVED
+        - SUBMITTED
+        - IN_REVIEW
+        - FULFILLED
+        - PARTIALLY_FULFILLED
+        - REJECTED
+    PropagationStatus:
+      type: string
+      enum:
+        - PENDING
+        - DELIVERED
+        - FAILED_RETRYABLE
+        - DEAD_LETTER
+    RevocationReasonCode:
+      type: string
+      enum:
+        - USER_WITHDREW_CONSENT
+        - DPO_ORDER
+        - UPSTREAM_EDEVLET_REVOKED
+        - VEHICLE_SOLD
+        - TENANT_TERMINATED
     KafkaEventHeaders:
       type: object
       description: CloudEvents-aligned Kafka header envelope defined by `ADR-0010`.
@@ -308,6 +567,9 @@ components:
             - ev.consent.roaming-grant-active.v1
             - ev.consent.roaming-grant-revoked.v1
             - ev.consent.safeguard-changed.v1
+            - ev.consent.notice-published.v1
+            - ev.consent.rights-request-changed.v1
+            - ev.consent.revocation-propagation.v1
         ce_source:
           type: string
           const: urn:evpnc:service:consent-registry
@@ -659,6 +921,272 @@ components:
           type: string
           format: date-time
         expiresAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        changedAt:
+          type: string
+          format: date-time
+    NoticePublishedEnvelope:
+      type: object
+      description: Envelope wrapping a `NoticePublished` event payload.
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: NoticePublished
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: public
+        payload:
+          $ref: '#/components/schemas/NoticePublishedPayload'
+    NoticePublishedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - noticeId
+        - tenantId
+        - purposeCode
+        - noticeVersion
+        - language
+        - contentHash
+        - status
+        - publishedAt
+      properties:
+        noticeId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        noticeVersion:
+          type: string
+          pattern: '^v?[0-9]+\.[0-9]+\.[0-9]+$'
+        language:
+          type: string
+          pattern: '^[a-z]{2}(-[A-Z]{2})?$'
+        contentHash:
+          type: string
+          pattern: '^(sha256:)?[a-f0-9]{64}$'
+        status:
+          $ref: '#/components/schemas/NoticeStatus'
+        publishedAt:
+          type: string
+          format: date-time
+    RightsRequestChangedEnvelope:
+      type: object
+      description: Envelope wrapping a `RightsRequestChanged` event payload.
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: RightsRequestChanged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/RightsRequestChangedPayload'
+    RightsRequestChangedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - requestId
+        - tenantId
+        - version
+        - driverRef
+        - rightType
+        - status
+        - revokedGrantIds
+        - targetDueAt
+        - legalDueAt
+        - changedAt
+      properties:
+        requestId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        version:
+          type: integer
+          minimum: 1
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        rightType:
+          $ref: '#/components/schemas/RightsRequestType'
+        status:
+          $ref: '#/components/schemas/RightsRequestStatus'
+        revokedGrantIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        targetDueAt:
+          type: string
+          format: date-time
+        legalDueAt:
+          type: string
+          format: date-time
+        changedAt:
+          type: string
+          format: date-time
+    RevocationPropagationEnvelope:
+      type: object
+      description: Envelope wrapping a `RevocationPropagationStatusChanged` event payload (`RC-REV-002`).
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: RevocationPropagationStatusChanged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/RevocationPropagationPayload'
+    RevocationPropagationPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - tenantId
+        - grantId
+        - grantVersion
+        - driverRef
+        - hubId
+        - purposeCode
+        - reasonCode
+        - status
+        - attemptCount
+        - dueAt
+        - deliveredAt
+        - changedAt
+      properties:
+        taskId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        grantId:
+          $ref: '#/components/schemas/Uuid'
+        grantVersion:
+          type: integer
+          minimum: 2
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        hubId:
+          $ref: '#/components/schemas/HubId'
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        reasonCode:
+          $ref: '#/components/schemas/RevocationReasonCode'
+        status:
+          $ref: '#/components/schemas/PropagationStatus'
+        attemptCount:
+          type: integer
+          minimum: 0
+        dueAt:
+          type: string
+          format: date-time
+        deliveredAt:
           type:
             - string
             - 'null'

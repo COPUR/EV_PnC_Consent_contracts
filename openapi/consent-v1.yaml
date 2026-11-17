@@ -36,8 +36,12 @@ tags:
     description: Fail-closed Policy Decision Point (PDP) evaluation (`RC-GATE-001`, `RC-GATE-003`).
   - name: Safeguards
     description: DPO cross-border transfer safeguard registry under KVKK Art. 9 (`RC-LEGAL-001..003`).
+  - name: Notices
+    description: Versioned privacy notices with canonical SHA-256 content hashes (`RC-CAT-003`).
   - name: RightsRequests
-    description: Data-subject rights workflow under KVKK Art. 11 (access, export, rectification, erasure, objection).
+    description: Data-subject rights workflow under KVKK Art. 11 (access, export, rectification, erasure, withdrawal, objection).
+  - name: Propagation
+    description: Roaming-hub revocation propagation task queue and 15-minute SLA tracking (`RC-REV-002`).
 security:
   - oauth2Client: []
   - bearerJwt: []
@@ -736,6 +740,358 @@ paths:
           $ref: '#/components/responses/StrictProblem429'
         '500':
           $ref: '#/components/responses/StrictProblem500'
+  /v1/rights-requests/{requestId}/resolve:
+    post:
+      operationId: resolveRightsRequest
+      tags:
+        - RightsRequests
+      summary: Resolve or reject a KVKK Art. 11 data-subject rights request
+      description: |
+        Adjudicates a data-subject rights request. When an `ERASURE` or `WITHDRAWAL` request transitions
+        to `RESOLVED` (or `FULFILLED`), all matching active grants for the driver are revoked immediately
+        and revocation propagation tasks are queued (`RC-REV-001`, `RC-REV-002`).
+      security:
+        - oauth2Client:
+            - consent:rights:write
+        - bearerJwt:
+            - consent:rights:write
+      parameters:
+        - $ref: '#/components/parameters/RequestIdPath'
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRightsRequest'
+      responses:
+        '200':
+          description: Rights request resolved and any required grant revocations applied.
+          headers:
+            ETag:
+              $ref: '#/components/headers/EntityTag'
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RightsRequestRecord'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '404':
+          $ref: '#/components/responses/StrictProblem404'
+        '409':
+          $ref: '#/components/responses/StrictProblem409'
+        '412':
+          $ref: '#/components/responses/StrictProblem412'
+        '422':
+          $ref: '#/components/responses/StrictProblem422'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+  /v1/notices:
+    get:
+      operationId: listNotices
+      tags:
+        - Notices
+      summary: List consent notices for a tenant
+      description: Returns cursor-paginated versioned consent notices scoped to `X-Tenant-Id`.
+      security:
+        - oauth2Client:
+            - consent:notices:read
+        - bearerJwt:
+            - consent:notices:read
+        - mutualTls: []
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: purposeCode
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PurposeCode'
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[a-z]{2}(-[A-Z]{2})?$'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NoticeStatus'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Cursor-paginated list of consent notices.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticePage'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+    post:
+      operationId: createNotice
+      tags:
+        - Notices
+      summary: Publish a versioned consent notice with canonical SHA-256 digest
+      description: |
+        Publishes a new `ACTIVE` consent notice version for an active catalogue purpose, verifies or computes
+        its canonical SHA-256 digest (`RC-CAT-003`), and supersedes any prior active version for the same
+        `(purposeCode, language)` pair within `X-Tenant-Id`.
+      security:
+        - oauth2Client:
+            - consent:notices:write
+        - bearerJwt:
+            - consent:notices:write
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNoticeRequest'
+      responses:
+        '201':
+          description: Consent notice published.
+          headers:
+            Location:
+              description: Canonical URI of the published notice.
+              schema:
+                type: string
+                format: uri
+            ETag:
+              $ref: '#/components/headers/EntityTag'
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeRecord'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '409':
+          $ref: '#/components/responses/StrictProblem409'
+        '422':
+          $ref: '#/components/responses/StrictProblem422'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+  /v1/notices/{noticeId}:
+    get:
+      operationId: getNotice
+      tags:
+        - Notices
+      summary: Retrieve a consent notice by identifier
+      security:
+        - oauth2Client:
+            - consent:notices:read
+        - bearerJwt:
+            - consent:notices:read
+        - mutualTls: []
+      parameters:
+        - $ref: '#/components/parameters/NoticeIdPath'
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Consent notice details.
+          headers:
+            ETag:
+              $ref: '#/components/headers/EntityTag'
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeRecord'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '404':
+          $ref: '#/components/responses/StrictProblem404'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+  /v1/propagation/tasks:
+    get:
+      operationId: listPropagationTasks
+      tags:
+        - Propagation
+      summary: List roaming-hub revocation propagation tasks (`RC-REV-002`)
+      description: Returns revocation propagation tasks with 15-minute `dueAt` SLA status scoped to `X-Tenant-Id`.
+      security:
+        - oauth2Client:
+            - consent:propagation:read
+        - bearerJwt:
+            - consent:propagation:read
+        - mutualTls: []
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: hubId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/HubId'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PropagationStatus'
+        - name: grantId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Uuid'
+        - $ref: '#/components/parameters/CursorQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Cursor-paginated list of revocation propagation tasks.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropagationTaskPage'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+  /v1/propagation/dispatch:
+    post:
+      operationId: dispatchPendingPropagationTasks
+      tags:
+        - Propagation
+      summary: Dispatch pending and retryable revocation propagation tasks (`RC-REV-002`)
+      description: Triggers delivery of `PENDING` and `FAILED_RETRYABLE` revocation tasks within `X-Tenant-Id`.
+      security:
+        - oauth2Client:
+            - consent:propagation:write
+        - bearerJwt:
+            - consent:propagation:write
+        - mutualTls: []
+      parameters:
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchPropagationRequest'
+      responses:
+        '200':
+          description: Batch dispatch summary and updated propagation tasks.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispatchPropagationResponse'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '409':
+          $ref: '#/components/responses/StrictProblem409'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
+  /v1/propagation/tasks/{taskId}/ack:
+    post:
+      operationId: acknowledgePropagationTask
+      tags:
+        - Propagation
+      summary: Acknowledge delivery of a revocation propagation task (`RC-REV-002`)
+      description: Records roaming-hub delivery acknowledgement for a `PENDING` or `FAILED_RETRYABLE` propagation task.
+      security:
+        - oauth2Client:
+            - consent:propagation:write
+        - bearerJwt:
+            - consent:propagation:write
+        - mutualTls: []
+      parameters:
+        - $ref: '#/components/parameters/TaskIdPath'
+        - $ref: '#/components/parameters/TenantIdHeader'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AckPropagationTaskRequest'
+      responses:
+        '200':
+          description: Propagation task acknowledged as `DELIVERED`.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropagationTaskRecord'
+        '400':
+          $ref: '#/components/responses/StrictProblem400'
+        '401':
+          $ref: '#/components/responses/StrictProblem401'
+        '403':
+          $ref: '#/components/responses/StrictProblem403'
+        '404':
+          $ref: '#/components/responses/StrictProblem404'
+        '409':
+          $ref: '#/components/responses/StrictProblem409'
+        '429':
+          $ref: '#/components/responses/StrictProblem429'
+        '500':
+          $ref: '#/components/responses/StrictProblem500'
 components:
   securitySchemes:
     oauth2Client:
@@ -753,8 +1109,12 @@ components:
             consent:decisions:evaluate: Evaluate PDP roaming consent decisions
             consent:safeguards:read: Read KVKK cross-border transfer safeguard records
             consent:safeguards:write: Register or update KVKK safeguard records (DPO privilege)
+            consent:notices:read: Read versioned consent notices
+            consent:notices:write: Publish versioned consent notices
             consent:rights:read: Read KVKK Art. 11 data-subject rights requests
             consent:rights:write: Submit or adjudicate data-subject rights requests
+            consent:propagation:read: Inspect roaming-hub revocation propagation tasks
+            consent:propagation:write: Dispatch and acknowledge revocation propagation tasks
         clientCredentials:
           tokenUrl: https://auth.evpnc.example/oauth2/token
           scopes:
@@ -765,8 +1125,12 @@ components:
             consent:decisions:evaluate: Query PDP decision endpoint from ocpi-emsp and hub-gateway
             consent:safeguards:read: Read active transfer safeguards
             consent:safeguards:write: Manage transfer safeguards via DPO service
+            consent:notices:read: Read versioned consent notices
+            consent:notices:write: Publish versioned consent notices
             consent:rights:read: Read rights requests
             consent:rights:write: Create or fulfill rights requests
+            consent:propagation:read: Read revocation propagation tasks
+            consent:propagation:write: Dispatch and acknowledge propagation tasks
     bearerJwt:
       type: http
       scheme: bearer
@@ -844,6 +1208,20 @@ components:
       in: path
       required: true
       description: Unique data-subject rights request UUID.
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    NoticeIdPath:
+      name: noticeId
+      in: path
+      required: true
+      description: Unique consent notice UUID.
+      schema:
+        $ref: '#/components/schemas/Uuid'
+    TaskIdPath:
+      name: taskId
+      in: path
+      required: true
+      description: Unique revocation propagation task UUID.
       schema:
         $ref: '#/components/schemas/Uuid'
     CursorQuery:
@@ -1026,16 +1404,33 @@ components:
         - EXPORT
         - RECTIFICATION
         - ERASURE
+        - WITHDRAWAL
         - OBJECTION
         - RESTRICTION
     RightsRequestStatus:
       type: string
       enum:
+        - OPEN
+        - IN_PROGRESS
+        - RESOLVED
         - SUBMITTED
         - IN_REVIEW
         - FULFILLED
         - PARTIALLY_FULFILLED
         - REJECTED
+    NoticeStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - SUPERSEDED
+        - WITHDRAWN
+    PropagationStatus:
+      type: string
+      enum:
+        - PENDING
+        - DELIVERED
+        - FAILED_RETRYABLE
+        - DEAD_LETTER
     ProblemDetails:
       type: object
       description: Strict RFC 9457 Problem Details payload for machine-readable error handling.
@@ -1998,6 +2393,7 @@ components:
         - requestType
         - status
         - scopeGrantIds
+        - revokedGrantIds
         - preferredLanguage
         - channel
         - submittedAt
@@ -2020,6 +2416,10 @@ components:
         status:
           $ref: '#/components/schemas/RightsRequestStatus'
         scopeGrantIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Uuid'
+        revokedGrantIds:
           type: array
           items:
             $ref: '#/components/schemas/Uuid'
@@ -2062,3 +2462,284 @@ components:
           type:
             - string
             - 'null'
+    ResolveRightsRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - IN_PROGRESS
+            - RESOLVED
+            - FULFILLED
+            - PARTIALLY_FULFILLED
+            - REJECTED
+        handledByRef:
+          type:
+            - string
+            - 'null'
+          minLength: 4
+          maxLength: 128
+          pattern: '^(dpo|sys|admin)_[a-zA-Z0-9_-]{3,124}$'
+        resolutionSummary:
+          type:
+            - string
+            - 'null'
+          maxLength: 1024
+    NoticeContentHash:
+      type: string
+      pattern: '^(sha256:)?[a-f0-9]{64}$'
+    CreateNoticeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - purposeCode
+        - noticeVersion
+        - title
+        - content
+      properties:
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        noticeVersion:
+          type: string
+          pattern: '^v?[0-9]+\.[0-9]+\.[0-9]+$'
+        language:
+          type: string
+          pattern: '^[a-z]{2}(-[A-Z]{2})?$'
+        title:
+          type: string
+          minLength: 2
+          maxLength: 200
+        content:
+          type: string
+          minLength: 5
+          maxLength: 16384
+        contentHash:
+          type:
+            - string
+            - 'null'
+          pattern: '^(sha256:)?[a-f0-9]{64}$'
+    NoticeRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - noticeId
+        - tenantId
+        - purposeCode
+        - noticeVersion
+        - language
+        - title
+        - content
+        - contentHash
+        - status
+        - publishedBy
+        - publishedAt
+        - updatedAt
+      properties:
+        noticeId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        noticeVersion:
+          type: string
+          pattern: '^v?[0-9]+\.[0-9]+\.[0-9]+$'
+        language:
+          type: string
+          pattern: '^[a-z]{2}(-[A-Z]{2})?$'
+        title:
+          type: string
+          minLength: 2
+          maxLength: 200
+        content:
+          type: string
+          minLength: 5
+          maxLength: 16384
+        contentHash:
+          $ref: '#/components/schemas/NoticeContentHash'
+        status:
+          $ref: '#/components/schemas/NoticeStatus'
+        publishedBy:
+          type: string
+          minLength: 2
+          maxLength: 128
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NoticePage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoticeRecord'
+        nextCursor:
+          type:
+            - string
+            - 'null'
+    PropagationTaskRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - tenantId
+        - grantId
+        - revocationEventId
+        - grantVersion
+        - driverRef
+        - hubId
+        - purposeCode
+        - reasonCode
+        - status
+        - attemptCount
+        - maxAttempts
+        - createdAt
+        - dueAt
+        - slaBreached
+        - lastAttemptAt
+        - deliveredAt
+        - lastError
+        - hubAckReference
+        - correlationId
+        - updatedAt
+      properties:
+        taskId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        grantId:
+          $ref: '#/components/schemas/Uuid'
+        revocationEventId:
+          $ref: '#/components/schemas/Uuid'
+        grantVersion:
+          type: integer
+          minimum: 2
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        hubId:
+          $ref: '#/components/schemas/HubId'
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        reasonCode:
+          $ref: '#/components/schemas/RevocationReasonCode'
+        status:
+          $ref: '#/components/schemas/PropagationStatus'
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxAttempts:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
+          description: 15-minute revocation propagation SLA deadline (`RC-REV-002`).
+        slaBreached:
+          type: boolean
+        lastAttemptAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deliveredAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        lastError:
+          type:
+            - string
+            - 'null'
+          maxLength: 512
+        hubAckReference:
+          type:
+            - string
+            - 'null'
+          maxLength: 128
+        correlationId:
+          type:
+            - string
+            - 'null'
+          minLength: 8
+          maxLength: 128
+        updatedAt:
+          type: string
+          format: date-time
+    PropagationTaskPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropagationTaskRecord'
+        nextCursor:
+          type:
+            - string
+            - 'null'
+    DispatchPropagationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        hubId:
+          type:
+            - string
+            - 'null'
+          minLength: 2
+          maxLength: 32
+          pattern: '^[a-z0-9][a-z0-9-]{1,31}$'
+    DispatchPropagationResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - tenantId
+        - processedCount
+        - deliveredCount
+        - retryableFailureCount
+        - deadLetterCount
+        - tasks
+      properties:
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        processedCount:
+          type: integer
+          minimum: 0
+        deliveredCount:
+          type: integer
+          minimum: 0
+        retryableFailureCount:
+          type: integer
+          minimum: 0
+        deadLetterCount:
+          type: integer
+          minimum: 0
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropagationTaskRecord'
+    AckPropagationTaskRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        ackReference:
+          type:
+            - string
+            - 'null'
+          minLength: 2
+          maxLength: 128

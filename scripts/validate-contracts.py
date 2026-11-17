@@ -923,17 +923,43 @@ def validate_openapi_contract(spec: Any) -> list[str]:
         "/v1/decisions/evaluate": {"post"},
         "/v1/safeguards": {"get", "post"},
         "/v1/safeguards/{safeguardId}": {"get", "patch"},
+        "/v1/notices": {"get", "post"},
+        "/v1/notices/{noticeId}": {"get"},
         "/v1/rights-requests": {"get", "post"},
         "/v1/rights-requests/{requestId}": {"get", "patch"},
+        "/v1/rights-requests/{requestId}/resolve": {"post"},
+        "/v1/propagation/tasks": {"get"},
+        "/v1/propagation/dispatch": {"post"},
+        "/v1/propagation/tasks/{taskId}/ack": {"post"},
     }
     idempotency_required_ops = {
         ("/v1/grants", "post"),
         ("/v1/grants/{grantId}/revoke", "post"),
         ("/v1/safeguards", "post"),
         ("/v1/safeguards/{safeguardId}", "patch"),
+        ("/v1/notices", "post"),
         ("/v1/rights-requests", "post"),
         ("/v1/rights-requests/{requestId}", "patch"),
+        ("/v1/rights-requests/{requestId}/resolve", "post"),
+        ("/v1/propagation/dispatch", "post"),
+        ("/v1/propagation/tasks/{taskId}/ack", "post"),
     }
+
+    for enum_name, expected_vals in (
+        ("NoticeStatus", {"ACTIVE", "SUPERSEDED", "WITHDRAWN"}),
+        ("PropagationStatus", {"PENDING", "DELIVERED", "FAILED_RETRYABLE", "DEAD_LETTER"}),
+    ):
+        actual_vals = set(schemas.get(enum_name, {}).get("enum", []))
+        if actual_vals != expected_vals:
+            errors.append(
+                f"openapi/consent-v1.yaml: {enum_name} enum mismatch: expected {sorted(expected_vals)}, got {sorted(actual_vals)}"
+            )
+    rights_types = set(schemas.get("RightsRequestType", {}).get("enum", []))
+    for required_rt in ("ACCESS", "RECTIFICATION", "ERASURE", "WITHDRAWAL", "OBJECTION"):
+        if required_rt not in rights_types:
+            errors.append(
+                f"openapi/consent-v1.yaml: RightsRequestType missing '{required_rt}'"
+            )
 
     paths = spec.get("paths", {})
     seen_op_ids: set[str] = set()
@@ -1096,7 +1122,15 @@ def validate_asyncapi_contract(spec: Any) -> list[str]:
 
     components = spec.get("components", {})
     messages = components.get("messages", {})
-    for required_msg in ("RoamingGrantActive", "RoamingGrantRevoked", "SafeguardChanged"):
+    required_messages = (
+        "RoamingGrantActive",
+        "RoamingGrantRevoked",
+        "SafeguardChanged",
+        "NoticePublished",
+        "RightsRequestChanged",
+        "RevocationPropagationStatusChanged",
+    )
+    for required_msg in required_messages:
         if required_msg not in messages:
             errors.append(f"asyncapi: missing required message '{required_msg}'")
             continue
@@ -1168,7 +1202,7 @@ def validate_asyncapi_contract(spec: Any) -> list[str]:
             elif action == "receive":
                 consumed_messages.add(msg_name)
 
-    for required_msg in ("RoamingGrantActive", "RoamingGrantRevoked", "SafeguardChanged"):
+    for required_msg in required_messages:
         if required_msg not in published_messages:
             errors.append(f"asyncapi: '{required_msg}' has no 'send' operation")
         if required_msg not in consumed_messages:
@@ -1187,7 +1221,16 @@ def validate_cross_contract_alignment(
     aa_schemas = asyncapi_spec.get("components", {}).get("schemas", {})
 
     # Align shared enums between OpenAPI and AsyncAPI
-    for enum_name in ("PurposeCode", "DataCategory", "ConsentSource"):
+    for enum_name in (
+        "PurposeCode",
+        "DataCategory",
+        "ConsentSource",
+        "NoticeStatus",
+        "RightsRequestType",
+        "RightsRequestStatus",
+        "PropagationStatus",
+        "RevocationReasonCode",
+    ):
         oa_enum = oa_schemas.get(enum_name, {}).get("enum")
         aa_enum = aa_schemas.get(enum_name, {}).get("enum")
         if oa_enum != aa_enum:

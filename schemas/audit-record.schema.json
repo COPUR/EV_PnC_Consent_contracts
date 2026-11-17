@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.evpnc.org/schemas/v1/audit-record.schema.json",
+  "title": "Tamper-Evident Hash-Chained Consent Audit Record",
+  "description": "Append-only, hash-chained audit record capturing consent grants, revocations, PDP decisions, KVKK safeguards, and rights requests without storing raw PII. Supports daily WORM root-hash anchoring.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "auditRecordId",
+    "tenantId",
+    "sequenceNumber",
+    "eventId",
+    "eventType",
+    "aggregateType",
+    "aggregateId",
+    "actorType",
+    "actorRef",
+    "subjectRef",
+    "occurredAt",
+    "recordedAt",
+    "outcome",
+    "payloadDigestSha256",
+    "hashAlgorithm",
+    "prevHash",
+    "recordHash",
+    "wormAnchor",
+    "retentionUntil",
+    "correlationId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "auditRecordId": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "tenantId": {
+      "$ref": "#/$defs/TenantId"
+    },
+    "sequenceNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Strictly monotonic per-tenant audit chain sequence number starting at 1."
+    },
+    "eventId": {
+      "$ref": "#/$defs/Uuid",
+      "description": "Idempotency identifier (ce_id) of the source domain event."
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "GRANT_CREATED",
+        "GRANT_REVOKED",
+        "GRANT_EXPIRED",
+        "RECEIPT_ISSUED",
+        "DECISION_EVALUATED",
+        "SAFEGUARD_CREATED",
+        "SAFEGUARD_UPDATED",
+        "RIGHTS_REQUEST_CREATED",
+        "RIGHTS_REQUEST_UPDATED"
+      ]
+    },
+    "aggregateType": {
+      "type": "string",
+      "enum": [
+        "GRANT",
+        "RECEIPT",
+        "DECISION",
+        "SAFEGUARD",
+        "RIGHTS_REQUEST"
+      ]
+    },
+    "aggregateId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "actorType": {
+      "type": "string",
+      "enum": [
+        "DATA_SUBJECT",
+        "SYSTEM",
+        "DPO",
+        "EMSP_SERVICE",
+        "EDEVLET_BRIDGE"
+      ]
+    },
+    "actorRef": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9._:-]{4,128}$"
+    },
+    "subjectRef": {
+      "type": ["string", "null"],
+      "pattern": "^drv_[a-zA-Z0-9_-]{6,124}$",
+      "description": "Pseudonymous driverRef for subject-scoped events; null for tenant-level safeguard changes."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["SUCCESS", "PERMIT", "DENY", "REJECTED"]
+    },
+    "payloadDigestSha256": {
+      "$ref": "#/$defs/Sha256Hex",
+      "description": "SHA-256 hex digest of the canonicalized event payload."
+    },
+    "hashAlgorithm": {
+      "type": "string",
+      "const": "SHA-256"
+    },
+    "prevHash": {
+      "$ref": "#/$defs/Sha256Hex",
+      "description": "recordHash of sequenceNumber - 1, or 64 zero characters for sequenceNumber = 1."
+    },
+    "recordHash": {
+      "$ref": "#/$defs/Sha256Hex",
+      "description": "SHA-256 hex digest over canonical(tenantId|sequenceNumber|eventId|eventType|aggregateId|occurredAt|payloadDigestSha256|prevHash)."
+    },
+    "wormAnchor": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "anchorDate",
+        "dailyRootHash",
+        "wormObjectUri",
+        "anchoredAt"
+      ],
+      "properties": {
+        "anchorDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "dailyRootHash": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "wormObjectUri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "anchoredAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "retentionUntil": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Minimum statutory retention boundary (e.g., 10 years per RC-NFR-002)."
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sequenceNumber": { "const": 1 }
+        },
+        "required": ["sequenceNumber"]
+      },
+      "then": {
+        "properties": {
+          "prevHash": {
+            "const": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "prevHash": {
+            "not": {
+              "const": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "TenantId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$"
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

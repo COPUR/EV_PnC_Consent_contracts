@@ -34,7 +34,30 @@ Tech lead · Visibility: public · Wave 1: now (Phase 0–1, Nov 2026 – Feb 20
 
 ## Status
 
-Scaffold only. Not production ready.
+Workstream 1 contracts implemented (`RC-GATE-001`, `RC-GATE-003`, `RC-REV-001`, `RC-REC-001`). Generated SDKs (Kotlin, TypeScript, Swift) and Pact-style consumer-driven contract suites are planned for subsequent workstreams.
+
+### Implemented contracts
+
+- [`openapi/consent-v1.yaml`](openapi/consent-v1.yaml): OpenAPI 3.1.0 specification covering Grant API (`/v1/grants`, `/v1/grants/{grantId}`, `/v1/grants/{grantId}/revoke`, `/v1/grants/{grantId}/receipt`), Decision PDP API (`/v1/decisions/evaluate`), DPO Safeguards API (`/v1/safeguards`, `/v1/safeguards/{safeguardId}`), and Data-Subject Rights API (`/v1/rights-requests`, `/v1/rights-requests/{requestId}`) with strict RFC 9457 problem details (`ProblemDetails`), mandatory `X-Tenant-Id` and `Idempotency-Key` headers, and OAuth2 / JWT / mTLS security schemes.
+- [`asyncapi/roaming-consent-events-v1.yaml`](asyncapi/roaming-consent-events-v1.yaml): AsyncAPI 3.0.0 specification defining `RoamingGrantActive`, `RoamingGrantRevoked`, and `SafeguardChanged` events on Kafka topics `ev.consent.grant-changed.v1` and `ev.consent.safeguard-changed.v1` with Kafka topic/message bindings, CloudEvents header envelope, and JSON envelope schemas.
+- [`schemas/consent-receipt.schema.json`](schemas/consent-receipt.schema.json): JSON Schema Draft 2020-12 for ISO/IEC TS 27560:2023 consent receipts with JWS signature metadata.
+- [`schemas/decision.schema.json`](schemas/decision.schema.json): JSON Schema Draft 2020-12 for fail-closed `PERMIT` / `DENY` PDP decisions, reason codes, and TTL bounds.
+- [`schemas/audit-record.schema.json`](schemas/audit-record.schema.json): JSON Schema Draft 2020-12 for tamper-evident SHA-256 hash-chained audit records with WORM anchor metadata.
+- [`scripts/validate-contracts.py`](scripts/validate-contracts.py) and [`tests/test_contracts.py`](tests/test_contracts.py): Zero-dependency Python 3 stdlib validator and unit test suite verifying OpenAPI/AsyncAPI/JSON Schema integrity, cross-contract alignment, hash-chain verification, and positive/negative payload samples.
+
+### Validation
+
+Run the full contract test suite (Python 3 stdlib only, zero external dependencies):
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+You can also run the standalone contract validator directly:
+
+```bash
+python3 scripts/validate-contracts.py
+```
 
 ## License
 

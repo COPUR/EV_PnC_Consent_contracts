@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.evpnc.org/schemas/v1/consent-receipt.schema.json",
+  "title": "ISO/IEC TS 27560 Roaming Consent Receipt",
+  "description": "Tamper-evident consent receipt following ISO/IEC TS 27560:2023 information structure with JWS signature metadata (RC-REC-001). Contains pseudonymous driver references only; never carries raw personal identifiers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "receiptId",
+    "grantId",
+    "tenantId",
+    "version",
+    "status",
+    "language",
+    "jurisdiction",
+    "collectionMethod",
+    "consentTimestamp",
+    "issuedAt",
+    "expiresAt",
+    "piiPrincipal",
+    "piiControllers",
+    "services",
+    "safeguard",
+    "sensitivePiiCategoriesIncluded",
+    "privacyNoticeUri",
+    "jws"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "ISO/IEC TS 27560:2023",
+      "description": "Consent record structure standard version."
+    },
+    "receiptId": {
+      "$ref": "#/$defs/Uuid",
+      "description": "ISO/IEC TS 27560 consentReceiptID (unique identifier for this signed receipt)."
+    },
+    "grantId": {
+      "$ref": "#/$defs/Uuid",
+      "description": "Identifier of the consent grant evidenced by this receipt."
+    },
+    "tenantId": {
+      "$ref": "#/$defs/TenantId"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonically increasing grant/receipt revision number."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ACTIVE", "REVOKED", "EXPIRED", "SUPERSEDED"]
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "description": "BCP 47 / ISO 639-1 language tag of the presented notice (e.g., tr, en, de, nl)."
+    },
+    "jurisdiction": {
+      "type": "string",
+      "enum": ["TR-KVKK", "EU-GDPR", "TR-KVKK+EU-GDPR"]
+    },
+    "collectionMethod": {
+      "type": "string",
+      "enum": [
+        "EXPLICIT_OPT_IN",
+        "LAYERED_CONSENT_SCREEN",
+        "EDEVLET_CONSENT_BRIDGE",
+        "DPO_ASSISTED"
+      ]
+    },
+    "consentTimestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC RFC 3339 timestamp when the data subject recorded the consent action."
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC RFC 3339 timestamp when the registry issued and signed this receipt."
+    },
+    "expiresAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Optional UTC expiration timestamp for time-bounded roaming consent."
+    },
+    "revokedAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "UTC timestamp when consent was revoked, if status is REVOKED."
+    },
+    "piiPrincipal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driverRef", "channel", "authenticationContext"],
+      "properties": {
+        "driverRef": {
+          "$ref": "#/$defs/DriverRef"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["MOBILE_APP", "WEB_PORTAL", "EDEVLET_BRIDGE", "DPO_CONSOLE"]
+        },
+        "authenticationContext": {
+          "type": "string",
+          "enum": ["OIDC_LOA3", "EDEVLET_FAPI2", "APP_MFA", "DPO_SSO_MFA"]
+        }
+      }
+    },
+    "piiControllers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/PiiController"
+      }
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ServiceEntry"
+      }
+    },
+    "safeguard": {
+      "$ref": "#/$defs/SafeguardReference"
+    },
+    "sensitivePiiCategoriesIncluded": {
+      "type": "boolean"
+    },
+    "privacyNoticeUri": {
+      "type": "string",
+      "format": "uri"
+    },
+    "jws": {
+      "$ref": "#/$defs/JwsMetadata"
+    }
+  },
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "TenantId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$"
+    },
+    "DriverRef": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^drv_[a-zA-Z0-9_-]{6,124}$",
+      "description": "Pseudonymous driver reference minted by the identity provider."
+    },
+    "Sha256Hex": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "PiiController": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controllerId",
+        "controllerName",
+        "role",
+        "countryCode",
+        "contactUri"
+      ],
+      "properties": {
+        "controllerId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "controllerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "DATA_CONTROLLER",
+            "JOINT_CONTROLLER",
+            "DATA_PROCESSOR",
+            "CROSS_BORDER_RECIPIENT"
+          ]
+        },
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "contactUri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "privacyPolicyUri": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "ServiceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["serviceId", "serviceName", "purposes"],
+      "properties": {
+        "serviceId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "purposes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PurposeSpecification"
+          }
+        }
+      }
+    },
+    "PurposeSpecification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "purposeId",
+        "purposeCode",
+        "purposeDescription",
+        "lawfulBasis",
+        "consentType",
+        "noticeId",
+        "noticeVersion",
+        "noticeHashSha256",
+        "dataCategories",
+        "processingLocations",
+        "retentionPeriodDays",
+        "withdrawalUri"
+      ],
+      "properties": {
+        "purposeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "purposeCode": {
+          "type": "string",
+          "enum": [
+            "ROAMING_TOKEN_SYNC",
+            "ROAMING_AUTHORIZATION",
+            "ROAMING_SESSION_AND_CDR",
+            "PNC_CERT_PROVISIONING",
+            "ROAMING_TARIFF_AND_BILLING"
+          ]
+        },
+        "purposeDescription": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 512
+        },
+        "lawfulBasis": {
+          "type": "string",
+          "enum": [
+            "EXPLICIT_CONSENT",
+            "CONTRACT_PERFORMANCE",
+            "LEGAL_OBLIGATION"
+          ]
+        },
+        "consentType": {
+          "type": "string",
+          "enum": ["EXPLICIT", "RECONFIRMED"]
+        },
+        "noticeId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "noticeVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "noticeHashSha256": {
+          "$ref": "#/$defs/Sha256Hex"
+        },
+        "dataCategories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "TOKEN_UID",
+              "EMAID_CONTRACT_REF",
+              "EVCO_ID",
+              "CHARGING_SESSION_REF",
+              "CDR_SETTLEMENT_DATA",
+              "VEHICLE_BINDING_REF"
+            ]
+          }
+        },
+        "processingLocations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "retentionPeriodDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "withdrawalUri": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "SafeguardReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "safeguardId",
+        "hubId",
+        "mechanism",
+        "destinationCountry",
+        "boardNotificationDate"
+      ],
+      "properties": {
+        "safeguardId": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "hubId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+        },
+        "mechanism": {
+          "type": "string",
+          "enum": [
+            "KVKK_ADEQUACY_DECISION",
+            "KVKK_STANDARD_CONTRACT",
+            "KVKK_BINDING_CORPORATE_RULES",
+            "KVKK_BOARD_AUTHORIZATION"
+          ]
+        },
+        "destinationCountry": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "boardNotificationRef": {
+          "type": ["string", "null"],
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "boardNotificationDate": {
+          "type": ["string", "null"],
+          "format": "date"
+        }
+      }
+    },
+    "JwsMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alg",
+        "kid",
+        "typ",
+        "canonicalization",
+        "payloadDigestSha256",
+        "protectedHeader",
+        "signature",
+        "jwksUri",
+        "signedAt"
+      ],
+      "properties": {
+        "alg": {
+          "type": "string",
+          "enum": ["ES256", "ES384", "RS256", "PS256", "EdDSA"],
+          "description": "RFC 7518 JWA signature algorithm executed inside the HSM/KMS."
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9._:-]+$",
+          "description": "Public verification key identifier matching the JWKS endpoint."
+        },
+        "typ": {
+          "type": "string",
+          "const": "consent-receipt+jws"
+        },
+        "canonicalization": {
+          "type": "string",
+          "const": "RFC8785_JCS",
+          "description": "JSON Canonicalization Scheme applied prior to digesting and signing."
+        },
+        "payloadDigestSha256": {
+          "$ref": "#/$defs/Sha256Hex",
+          "description": "SHA-256 hex digest of the canonical receipt JSON excluding the jws field."
+        },
+        "protectedHeader": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1024,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "Base64url-encoded JWS protected header."
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 2048,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "Base64url-encoded detached JWS signature value."
+        },
+        "jwksUri": {
+          "type": "string",
+          "format": "uri",
+          "description": "Public JWKS endpoint for independent receipt verification."
+        },
+        "signedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

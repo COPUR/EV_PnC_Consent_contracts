@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.evpnc.org/schemas/v1/decision.schema.json",
+  "title": "Roaming Consent PDP Decision",
+  "description": "Policy Decision Point (PDP) evaluation output governing hub token sync and roaming data transfer (RC-GATE-001, RC-GATE-003). Enforces fail-closed DENY semantics whenever a valid active grant or KVKK safeguard cannot be verified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decisionId",
+    "tenantId",
+    "driverRef",
+    "hubId",
+    "purposeCode",
+    "requestedDataCategories",
+    "outcome",
+    "reasonCode",
+    "reasonDetail",
+    "ttlSeconds",
+    "failClosed",
+    "evaluatedAt",
+    "expiresAt",
+    "grantId",
+    "safeguardId",
+    "policyVersion",
+    "correlationId"
+  ],
+  "properties": {
+    "decisionId": {
+      "$ref": "#/$defs/Uuid"
+    },
+    "tenantId": {
+      "$ref": "#/$defs/TenantId"
+    },
+    "driverRef": {
+      "$ref": "#/$defs/DriverRef"
+    },
+    "hubId": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32,
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+    },
+    "purposeCode": {
+      "type": "string",
+      "enum": [
+        "ROAMING_TOKEN_SYNC",
+        "ROAMING_AUTHORIZATION",
+        "ROAMING_SESSION_AND_CDR",
+        "PNC_CERT_PROVISIONING",
+        "ROAMING_TARIFF_AND_BILLING"
+      ]
+    },
+    "requestedDataCategories": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "TOKEN_UID",
+          "EMAID_CONTRACT_REF",
+          "EVCO_ID",
+          "CHARGING_SESSION_REF",
+          "CDR_SETTLEMENT_DATA",
+          "VEHICLE_BINDING_REF"
+        ]
+      }
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["PERMIT", "DENY"]
+    },
+    "reasonCode": {
+      "type": "string",
+      "enum": [
+        "GRANT_AND_SAFEGUARD_VALID",
+        "NO_ACTIVE_GRANT",
+        "GRANT_REVOKED",
+        "GRANT_EXPIRED",
+        "PURPOSE_NOT_CONSENTED",
+        "DATA_CATEGORY_NOT_CONSENTED",
+        "NO_VALID_SAFEGUARD",
+        "SAFEGUARD_SUSPENDED",
+        "SAFEGUARD_EXPIRED",
+        "TENANT_MISMATCH",
+        "STALE_CACHE_FAIL_CLOSED",
+        "PDP_UNAVAILABLE_FAIL_CLOSED",
+        "UPSTREAM_CONFLICT_RESTRICTIVE"
+      ]
+    },
+    "reasonDetail": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "ttlSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 900,
+      "description": "Cache TTL in seconds for PEP enforcement. Must be >= 1 for PERMIT and <= 900 (15-min revocation SLA bound); 0 for non-cacheable fail-closed DENY."
+    },
+    "failClosed": {
+      "type": "boolean",
+      "description": "True when the decision enforces fail-closed denial (RC-GATE-003); false on explicit PERMIT."
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "grantId": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Matching grant UUID when outcome is PERMIT; nullable on DENY."
+    },
+    "safeguardId": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Matching active KVKK safeguard UUID when outcome is PERMIT; nullable on DENY."
+    },
+    "policyVersion": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": { "const": "PERMIT" }
+        },
+        "required": ["outcome"]
+      },
+      "then": {
+        "properties": {
+          "reasonCode": { "const": "GRANT_AND_SAFEGUARD_VALID" },
+          "grantId": { "type": "string" },
+          "safeguardId": { "type": "string" },
+          "ttlSeconds": { "minimum": 1 },
+          "failClosed": { "const": false }
+        }
+      },
+      "else": {
+        "properties": {
+          "reasonCode": {
+            "not": { "const": "GRANT_AND_SAFEGUARD_VALID" }
+          },
+          "failClosed": { "const": true }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "TenantId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$"
+    },
+    "DriverRef": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^drv_[a-zA-Z0-9_-]{6,124}$"
+    }
+  }
+}

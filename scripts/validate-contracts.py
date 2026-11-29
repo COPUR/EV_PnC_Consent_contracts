@@ -1119,8 +1119,37 @@ def validate_asyncapi_contract(spec: Any) -> list[str]:
                     errors.append(
                         f"asyncapi channel '{ch_name}': compacted topic missing '{cfg_key}'"
                     )
+        if "delete" in tcfg.get("cleanup.policy", []):
+            if int(tcfg.get("retention.ms", 0)) < 2592000000:
+                errors.append(
+                    f"asyncapi channel '{ch_name}': delete topic retention.ms must be >= 2592000000 (30d)"
+                )
+
+    channel_addresses = {ch_obj.get("address") for ch_obj in channels.values() if isinstance(ch_obj, dict)}
+    for required_topic in (
+        "ev.consent.grant-changed.v1",
+        "ev.consent.grant-event-logged.v1",
+        "ev.consent.decision-logged.v1",
+    ):
+        if required_topic not in channel_addresses:
+            errors.append(f"asyncapi: missing required channel topic '{required_topic}'")
 
     components = spec.get("components", {})
+    hdr_props = components.get("schemas", {}).get("KafkaEventHeaders", {}).get("properties", {})
+    ce_types = set(hdr_props.get("ce_type", {}).get("enum", []))
+    for required_ce_type in ("ev.consent.grant-event-logged.v1", "ev.consent.decision-logged.v1"):
+        if required_ce_type not in ce_types:
+            errors.append(f"asyncapi: KafkaEventHeaders.ce_type missing '{required_ce_type}'")
+    ce_source_prop = hdr_props.get("ce_source", {})
+    ce_sources = (
+        {ce_source_prop["const"]}
+        if "const" in ce_source_prop
+        else set(ce_source_prop.get("enum", []))
+    )
+    for required_src in ("urn:evpnc:service:consent-registry", "urn:evpnc:service:consent-decision"):
+        if required_src not in ce_sources:
+            errors.append(f"asyncapi: KafkaEventHeaders.ce_source missing '{required_src}'")
+
     messages = components.get("messages", {})
     required_messages = (
         "RoamingGrantActive",
@@ -1129,6 +1158,8 @@ def validate_asyncapi_contract(spec: Any) -> list[str]:
         "NoticePublished",
         "RightsRequestChanged",
         "RevocationPropagationStatusChanged",
+        "GrantEventLogged",
+        "DecisionLogged",
     )
     for required_msg in required_messages:
         if required_msg not in messages:

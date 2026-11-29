@@ -155,6 +155,46 @@ channels:
           max.compaction.lag.ms: 86400000
           delete.retention.ms: 86400000
         bindingVersion: 0.5.0
+  grantEventLogged:
+    address: ev.consent.grant-event-logged.v1
+    title: Append-Only Roaming Grant Lifecycle Events
+    description: |
+      Append-only topic keyed by `grantId` recording every grant transition (`CREATED`, `REVOKED`,
+      `EXPIRED`) for durable audit consumption (`ADR-0010`, `RC-NFR-002`). Retained for 30 days.
+    messages:
+      GrantEventLogged:
+        $ref: '#/components/messages/GrantEventLogged'
+    bindings:
+      kafka:
+        topic: ev.consent.grant-event-logged.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - delete
+          retention.ms: 2592000000
+          min.insync.replicas: 2
+        bindingVersion: 0.5.0
+  decisionLogged:
+    address: ev.consent.decision-logged.v1
+    title: Append-Only PDP Decision Audit Events
+    description: |
+      Append-only topic keyed by `decisionId` emitted asynchronously by `consent-decision` for
+      every `PERMIT`/`DENY` evaluation (`RC-GATE-001`, `RC-GATE-003`, `RC-NFR-002`). Retained for 30 days.
+    messages:
+      DecisionLogged:
+        $ref: '#/components/messages/DecisionLogged'
+    bindings:
+      kafka:
+        topic: ev.consent.decision-logged.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - delete
+          retention.ms: 2592000000
+          min.insync.replicas: 2
+        bindingVersion: 0.5.0
 operations:
   publishRoamingGrantActive:
     action: send
@@ -323,6 +363,64 @@ operations:
             - propagation-worker
             - sla-monitor
         bindingVersion: 0.5.0
+  publishGrantEventLogged:
+    action: send
+    channel:
+      $ref: '#/channels/grantEventLogged'
+    title: Publish GrantEventLogged event
+    summary: Emitted via transactional outbox on every grant lifecycle transition for audit archival.
+    messages:
+      - $ref: '#/channels/grantEventLogged/messages/GrantEventLogged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeGrantEventLogged:
+    action: receive
+    channel:
+      $ref: '#/channels/grantEventLogged'
+    title: Consume GrantEventLogged events
+    summary: Consumed by consent-audit to append tamper-evident grant history records.
+    messages:
+      - $ref: '#/channels/grantEventLogged/messages/GrantEventLogged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
+  publishDecisionLogged:
+    action: send
+    channel:
+      $ref: '#/channels/decisionLogged'
+    title: Publish DecisionLogged event
+    summary: Emitted asynchronously by consent-decision PDP after each authorization decision.
+    messages:
+      - $ref: '#/channels/decisionLogged/messages/DecisionLogged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-decision-audit
+        bindingVersion: 0.5.0
+  consumeDecisionLogged:
+    action: receive
+    channel:
+      $ref: '#/channels/decisionLogged'
+    title: Consume DecisionLogged events
+    summary: Consumed by consent-audit to persist PDP decision audit logs.
+    messages:
+      - $ref: '#/channels/decisionLogged/messages/DecisionLogged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
 components:
   securitySchemes:
     mutualTls:
@@ -422,6 +520,36 @@ components:
             $ref: '#/components/schemas/PropagationTaskKey'
           schemaIdLocation: header
           bindingVersion: 0.5.0
+    GrantEventLogged:
+      name: GrantEventLogged
+      title: GrantEventLogged Event
+      summary: Append-only fact emitted on grant creation, revocation, or expiration for audit archival.
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/GrantEventLoggedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/GrantKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
+    DecisionLogged:
+      name: DecisionLogged
+      title: DecisionLogged Event
+      summary: Append-only async audit event emitted by consent-decision PDP for every decision evaluation.
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/DecisionLoggedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/DecisionKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
   schemas:
     Uuid:
       type: string
@@ -467,6 +595,11 @@ components:
       format: uuid
       pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
       description: Compacted topic partition key (`taskId`), never a personal identifier.
+    DecisionKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Append-only topic partition key (`decisionId`), never a personal identifier.
     DataClassification:
       type: string
       enum:
@@ -570,9 +703,13 @@ components:
             - ev.consent.notice-published.v1
             - ev.consent.rights-request-changed.v1
             - ev.consent.revocation-propagation.v1
+            - ev.consent.grant-event-logged.v1
+            - ev.consent.decision-logged.v1
         ce_source:
           type: string
-          const: urn:evpnc:service:consent-registry
+          enum:
+            - urn:evpnc:service:consent-registry
+            - urn:evpnc:service:consent-decision
         ce_time:
           type: string
           format: date-time
@@ -1192,5 +1329,239 @@ components:
             - 'null'
           format: date-time
         changedAt:
+          type: string
+          format: date-time
+    GrantEventLoggedEnvelope:
+      type: object
+      description: Envelope wrapping an append-only `GrantEventLogged` audit transition payload.
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: GrantEventLogged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/GrantEventLoggedPayload'
+    GrantEventLoggedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - grantId
+        - tenantId
+        - version
+        - driverRef
+        - hubId
+        - purposes
+        - dataCategories
+        - transitionType
+        - receiptId
+        - occurredAt
+      properties:
+        grantId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        version:
+          type: integer
+          minimum: 1
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        hubId:
+          $ref: '#/components/schemas/HubId'
+        purposes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/PurposeCode'
+        dataCategories:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/DataCategory'
+        transitionType:
+          type: string
+          enum:
+            - CREATED
+            - REVOKED
+            - EXPIRED
+        reasonCode:
+          type:
+            - string
+            - 'null'
+        receiptId:
+          $ref: '#/components/schemas/Uuid'
+        occurredAt:
+          type: string
+          format: date-time
+    DecisionLoggedEnvelope:
+      type: object
+      description: Envelope wrapping an append-only `DecisionLogged` PDP evaluation audit payload.
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: DecisionLogged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-decision
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/DecisionLoggedPayload'
+    DecisionLoggedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - decisionId
+        - tenantId
+        - driverRef
+        - hubId
+        - purposeCode
+        - requestedDataCategories
+        - outcome
+        - reasonCode
+        - reasonDetail
+        - ttlSeconds
+        - failClosed
+        - grantId
+        - safeguardId
+        - policyVersion
+        - evaluatedAt
+        - expiresAt
+      properties:
+        decisionId:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        hubId:
+          $ref: '#/components/schemas/HubId'
+        purposeCode:
+          $ref: '#/components/schemas/PurposeCode'
+        requestedDataCategories:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/DataCategory'
+        outcome:
+          type: string
+          enum:
+            - PERMIT
+            - DENY
+        reasonCode:
+          type: string
+          enum:
+            - GRANT_AND_SAFEGUARD_VALID
+            - NO_ACTIVE_GRANT
+            - GRANT_REVOKED
+            - GRANT_EXPIRED
+            - PURPOSE_NOT_CONSENTED
+            - DATA_CATEGORY_NOT_CONSENTED
+            - NO_VALID_SAFEGUARD
+            - SAFEGUARD_SUSPENDED
+            - SAFEGUARD_EXPIRED
+            - TENANT_MISMATCH
+            - STALE_CACHE_FAIL_CLOSED
+            - PDP_UNAVAILABLE_FAIL_CLOSED
+            - UPSTREAM_CONFLICT_RESTRICTIVE
+        reasonDetail:
+          type: string
+          minLength: 1
+          maxLength: 512
+        ttlSeconds:
+          type: integer
+          minimum: 0
+          maximum: 900
+        failClosed:
+          type: boolean
+        grantId:
+          type:
+            - string
+            - 'null'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        safeguardId:
+          type:
+            - string
+            - 'null'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        policyVersion:
+          type: string
+          pattern: '^v[0-9]+\.[0-9]+\.[0-9]+$'
+        evaluatedAt:
+          type: string
+          format: date-time
+        expiresAt:
           type: string
           format: date-time

@@ -15,8 +15,10 @@ bin/
 **/.gradle/
 .gradle-enterprise/
 .gradletasknamecache
+build/
 **/build/
 !**/src/**/build/
+target/
 **/target/
 **/out/
 !**/src/**/out/
@@ -104,6 +106,7 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.*.example
+auditor-report.json
 # <<< COMPILE & RUNTIME ARTIFACTS GUARDRAILS <<<
 
 # Local AI / Claude settings

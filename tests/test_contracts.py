@@ -790,6 +790,116 @@ class TestAsyncApi30Contract(unittest.TestCase):
         align_errs = vc.validate_cross_contract_alignment(oa_spec, bad_aa, schemas)
         self.assertTrue(any("PropagationStatus" in e for e in align_errs), align_errs)
 
+    def test_asyncapi_grant_event_logged_and_decision_logged_with_cloudevents(self) -> None:
+        channels = self.spec["channels"]
+        addresses = {ch["address"] for ch in channels.values()}
+        self.assertIn("ev.consent.grant-changed.v1", addresses)
+        self.assertIn("ev.consent.grant-event-logged.v1", addresses)
+        self.assertIn("ev.consent.decision-logged.v1", addresses)
+
+        grant_logged_headers = {
+            "ce_id": "77777777-7777-4777-8777-777777777777",
+            "ce_specversion": "1.0",
+            "ce_type": "ev.consent.grant-event-logged.v1",
+            "ce_source": "urn:evpnc:service:consent-registry",
+            "ce_time": "2026-11-17T10:25:00Z",
+            "ce_subject": "22222222-2222-4222-8222-222222222222",
+            "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            "correlationid": "corr-grant-log-01",
+            "dataclass": "pseudonymous",
+            "tenant_id": "tr-evpnc-emsp-01",
+        }
+        self.assertEqual(
+            vc.validate_instance(grant_logged_headers, {"$ref": "#/components/schemas/KafkaEventHeaders"}, self.spec),
+            [],
+        )
+        grant_logged_env = {
+            "eventId": "77777777-7777-4777-8777-777777777777",
+            "eventType": "GrantEventLogged",
+            "eventVersion": 1,
+            "specVersion": "1.0",
+            "occurredAt": "2026-11-17T10:25:00Z",
+            "source": "urn:evpnc:service:consent-registry",
+            "subject": "22222222-2222-4222-8222-222222222222",
+            "tenantId": "tr-evpnc-emsp-01",
+            "correlationId": "corr-grant-log-01",
+            "dataClassification": "pseudonymous",
+            "payload": {
+                "grantId": "22222222-2222-4222-8222-222222222222",
+                "tenantId": "tr-evpnc-emsp-01",
+                "version": 1,
+                "driverRef": "drv_test_driver_alpha_001",
+                "hubId": "hubject",
+                "purposes": ["ROAMING_TOKEN_SYNC"],
+                "dataCategories": ["TOKEN_UID"],
+                "transitionType": "CREATED",
+                "reasonCode": None,
+                "receiptId": "11111111-1111-4111-8111-111111111111",
+                "occurredAt": "2026-11-17T10:25:00Z",
+            },
+        }
+        self.assertEqual(
+            vc.validate_instance(grant_logged_env, {"$ref": "#/components/schemas/GrantEventLoggedEnvelope"}, self.spec),
+            [],
+        )
+
+        decision_headers = {
+            "ce_id": "77777777-7777-4777-8777-777777777778",
+            "ce_specversion": "1.0",
+            "ce_type": "ev.consent.decision-logged.v1",
+            "ce_source": "urn:evpnc:service:consent-decision",
+            "ce_time": "2026-11-17T10:26:00Z",
+            "ce_subject": "44444444-4444-4444-8444-444444444444",
+            "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            "correlationid": "corr-dec-log-001",
+            "dataclass": "pseudonymous",
+            "tenant_id": "tr-evpnc-emsp-01",
+        }
+        self.assertEqual(
+            vc.validate_instance(decision_headers, {"$ref": "#/components/schemas/KafkaEventHeaders"}, self.spec),
+            [],
+        )
+        decision_env = {
+            "eventId": "77777777-7777-4777-8777-777777777778",
+            "eventType": "DecisionLogged",
+            "eventVersion": 1,
+            "specVersion": "1.0",
+            "occurredAt": "2026-11-17T10:26:00Z",
+            "source": "urn:evpnc:service:consent-decision",
+            "subject": "44444444-4444-4444-8444-444444444444",
+            "tenantId": "tr-evpnc-emsp-01",
+            "correlationId": "corr-dec-log-001",
+            "dataClassification": "pseudonymous",
+            "payload": {
+                "decisionId": "44444444-4444-4444-8444-444444444444",
+                "tenantId": "tr-evpnc-emsp-01",
+                "driverRef": "drv_test_driver_alpha_001",
+                "hubId": "hubject",
+                "purposeCode": "ROAMING_TOKEN_SYNC",
+                "requestedDataCategories": ["TOKEN_UID"],
+                "outcome": "PERMIT",
+                "reasonCode": "GRANT_AND_SAFEGUARD_VALID",
+                "reasonDetail": "Active roaming grant and valid KVKK safeguard verified.",
+                "ttlSeconds": 60,
+                "failClosed": False,
+                "grantId": "22222222-2222-4222-8222-222222222222",
+                "safeguardId": "33333333-3333-4333-8333-333333333333",
+                "policyVersion": "v1.0.0",
+                "evaluatedAt": "2026-11-17T10:26:00Z",
+                "expiresAt": "2026-11-17T10:27:00Z",
+            },
+        }
+        self.assertEqual(
+            vc.validate_instance(decision_env, {"$ref": "#/components/schemas/DecisionLoggedEnvelope"}, self.spec),
+            [],
+        )
+
+        # Negative mutation: missing decisionLogged topic must fail validation
+        no_decision_topic = copy.deepcopy(self.spec)
+        del no_decision_topic["channels"]["decisionLogged"]
+        errs = vc.validate_asyncapi_contract(no_decision_topic)
+        self.assertTrue(any("ev.consent.decision-logged.v1" in e for e in errs), errs)
+
 
 class TestJsonSchemasPayloads(unittest.TestCase):
     @classmethod

@@ -1,0 +1,37 @@
+{
+  "type": "record",
+  "name": "ConsentGrantEventLoggedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Append-only 30d transition audit stream feeding WORM archive (BACKWARD_TRANSITIVE).",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string"
+    },
+    {
+      "name": "grantId",
+      "type": "string"
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "transition",
+      "type": "string"
+    },
+    {
+      "name": "receiptSha256",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "occurredAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

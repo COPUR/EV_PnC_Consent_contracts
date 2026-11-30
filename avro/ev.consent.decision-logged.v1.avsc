@@ -1,0 +1,50 @@
+{
+  "type": "record",
+  "name": "ConsentDecisionLoggedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Asynchronous PDP decision audit stream (BACKWARD_TRANSITIVE).",
+  "fields": [
+    {
+      "name": "decisionId",
+      "type": "string"
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "hubId",
+      "type": "string"
+    },
+    {
+      "name": "purposeKey",
+      "type": "string"
+    },
+    {
+      "name": "verdict",
+      "type": {
+        "type": "enum",
+        "name": "DecisionVerdict",
+        "symbols": [
+          "ALLOW",
+          "DENY"
+        ]
+      }
+    },
+    {
+      "name": "reasonCode",
+      "type": "string",
+      "default": "UNSPECIFIED"
+    },
+    {
+      "name": "latencyMicros",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "evaluatedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

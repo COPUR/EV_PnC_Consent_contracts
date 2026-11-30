@@ -1,0 +1,62 @@
+{
+  "type": "record",
+  "name": "ConsentGrantChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Compacted state event for roaming consent grants (Apicurio BACKWARD_TRANSITIVE).",
+  "fields": [
+    {
+      "name": "grantId",
+      "type": "string"
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "hubId",
+      "type": "string"
+    },
+    {
+      "name": "purposeKey",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "GrantStatus",
+        "symbols": [
+          "ACTIVE",
+          "REVOKED",
+          "EXPIRED"
+        ]
+      }
+    },
+    {
+      "name": "allowedCategories",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "version",
+      "type": "long",
+      "default": 1
+    },
+    {
+      "name": "expiresAtEpochMillis",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "updatedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

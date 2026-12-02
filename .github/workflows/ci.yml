@@ -1,6 +1,5 @@
 name: ci
 
-# Validate OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schemas (Draft 2020-12), and contract tests.
 on:
   pull_request:
   push:
@@ -15,15 +14,19 @@ concurrency:
 
 jobs:
   validate:
-    name: validate contracts
+    name: validate contracts (Java 26)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          python-version: "3.12"
-      - name: Run contract validator
-        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/validate-contracts.py
-      - name: Run unit tests
-        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "26"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Run Gradle check and Checkstyle
+        run: ./gradlew clean check --no-daemon
+      - name: Run contract validator CLI
+        run: ./gradlew run --no-daemon

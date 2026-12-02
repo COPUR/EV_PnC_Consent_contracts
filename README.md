@@ -19,7 +19,7 @@ Part of the **EV Owners Roaming Consent** project: a central, neutral consent re
 
 ## Tech stack
 
-OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema Draft 2020-12, Apache Avro (`BACKWARD_TRANSITIVE`), Python 3 stdlib validators (zero external dependencies)
+OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema Draft 2020-12, Apache Avro (`BACKWARD_TRANSITIVE`), Java 26 + Gradle + Checkstyle (`maxWarnings = 0`) validators using Jackson and Apache Avro (`ADR-0021` Zero-Python compliant)
 
 ## Scaling
 
@@ -41,21 +41,15 @@ Wave 1 contracts, Avro `BACKWARD_TRANSITIVE` schemas, and stdlib contract/compat
 - [`schemas/consent-receipt.schema.json`](schemas/consent-receipt.schema.json): JSON Schema Draft 2020-12 for ISO/IEC TS 27560:2023 consent receipts with JWS signature metadata.
 - [`schemas/decision.schema.json`](schemas/decision.schema.json): JSON Schema Draft 2020-12 for fail-closed `PERMIT` / `DENY` PDP decisions, reason codes, and TTL bounds.
 - [`schemas/audit-record.schema.json`](schemas/audit-record.schema.json): JSON Schema Draft 2020-12 for tamper-evident SHA-256 hash-chained audit records with WORM anchor metadata.
-- [`scripts/validate-contracts.py`](scripts/validate-contracts.py), [`scripts/validate-avro-compat.py`](scripts/validate-avro-compat.py), [`tests/test_contracts.py`](tests/test_contracts.py), and [`tests/test_avro_compat.py`](tests/test_avro_compat.py): Zero-dependency Python 3 stdlib validators and unit test suites verifying OpenAPI/AsyncAPI/JSON Schema integrity, Avro `BACKWARD_TRANSITIVE` hygiene, cross-contract alignment, hash-chain verification, and positive/negative payload samples.
+- `src/main/java/com/evpnc/consent/contracts/` & `src/test/java/com/evpnc/consent/contracts/`: Java 26 contract and Apache Avro `BACKWARD_TRANSITIVE` compatibility validators (`ContractValidator`, `AvroCompatibilityValidator`, `ValidateContractsCli`, and JUnit 5 tests).
 
 ### Validation
 
-Run the full contract and Avro compatibility test suite (Python 3 stdlib only, zero external dependencies):
+Run the full contract, Checkstyle (`maxWarnings = 0`), and Avro compatibility suite:
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
-```
-
-You can also run the standalone validators directly:
-
-```bash
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/validate-contracts.py
-PYTHONDONTWRITEBYTECODE=1 python3 scripts/validate-avro-compat.py
+./gradlew clean check --no-daemon
+./gradlew run --no-daemon
 ```
 
 ## License

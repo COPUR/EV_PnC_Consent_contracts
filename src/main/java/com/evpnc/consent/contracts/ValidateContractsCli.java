@@ -1,5 +1,6 @@
 package com.evpnc.consent.contracts;
 
+import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -18,6 +19,13 @@ public final class ValidateContractsCli {
      * @param args CLI flags
      */
     public static void main(String[] args) {
+        int code = run(args, System.out, System.err);
+        if (code != 0) {
+            System.exit(code);
+        }
+    }
+
+    static int run(String[] args, PrintStream out, PrintStream err) {
         Path root = Path.of(".").toAbsolutePath().normalize();
         for (int i = 0; i < args.length - 1; i++) {
             if ("--root".equals(args[i])) {
@@ -26,12 +34,12 @@ public final class ValidateContractsCli {
         }
         List<String> errors = new ContractValidator().validateAll(root);
         if (errors.isEmpty()) {
-            System.out.println("OK: OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema 2020-12, and Avro checks passed.");
-            return;
+            out.println("OK: OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema 2020-12, and Avro checks passed.");
+            return 0;
         }
-        for (String err : errors) {
-            System.err.println("ERROR: " + err);
+        for (String error : errors) {
+            err.println("ERROR: " + error);
         }
-        System.exit(1);
+        return 1;
     }
 }

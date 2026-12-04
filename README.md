@@ -15,11 +15,12 @@ Part of the **EV Owners Roaming Consent** project: a central, neutral consent re
 
 ## Requirements
 
-`RC-GATE-001`, `RC-GATE-003`, `RC-REV-001`, `RC-REC-001` (see `EV_PnC_Consent_docs/specs/roaming-consent-spec.md`)
+- `RC-01`: Walking-skeleton repository baseline and CI/CD traceability (`CON-2`; matches `review.yml` `RC-[0-9]+` PR title check for walking-skeleton and infrastructure-aligned contract PRs)
+- `RC-GATE-001`, `RC-GATE-003`, `RC-REV-001`, `RC-REC-001` (see `EV_PnC_Consent_docs/specs/roaming-consent-spec.md`)
 
 ## Tech stack
 
-OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema Draft 2020-12, Apache Avro (`BACKWARD_TRANSITIVE`), Java 26 + Gradle + Checkstyle (`maxWarnings = 0`) validators using Jackson and Apache Avro (`ADR-0021` Zero-Python compliant)
+OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema Draft 2020-12, Apache Avro (`BACKWARD_TRANSITIVE`), Java 26 + Gradle 9.8.2 + Checkstyle (`maxWarnings = 0`) + JaCoCo (`>= 85%` line coverage) validators using Jackson and Apache Avro (`ADR-0021` Zero-Python compliant)
 
 ## Scaling
 
@@ -27,7 +28,8 @@ Versioned with semver; breaking change = new major / `.v2` topic dual-schema win
 
 ## Ownership
 
-Tech lead · Visibility: public · Wave 1 (Phase 0–1, Nov 2026 – Feb 2027)
+- **Owning squad:** `CON Consent` squad (Kaneo board `CON`, MCP port `7102`, Tech lead maintainer)
+- **Visibility:** public · Wave 1 (Phase 0–1, Nov 2026 – Feb 2027)
 
 ## Status
 
@@ -43,13 +45,21 @@ Wave 1 contracts, Avro `BACKWARD_TRANSITIVE` schemas, and stdlib contract/compat
 - [`schemas/audit-record.schema.json`](schemas/audit-record.schema.json): JSON Schema Draft 2020-12 for tamper-evident SHA-256 hash-chained audit records with WORM anchor metadata.
 - `src/main/java/com/evpnc/consent/contracts/` & `src/test/java/com/evpnc/consent/contracts/`: Java 26 contract and Apache Avro `BACKWARD_TRANSITIVE` compatibility validators (`ContractValidator`, `AvroCompatibilityValidator`, `ValidateContractsCli`, and JUnit 5 tests).
 
-### Validation
+## How to run
 
-Run the full contract, Checkstyle (`maxWarnings = 0`), and Avro compatibility suite:
+Run the contract validator CLI across OpenAPI 3.1.0, AsyncAPI 3.0.0, JSON Schema Draft 2020-12, and Apache Avro (`BACKWARD_TRANSITIVE`) schemas:
+
+```bash
+./gradlew run --no-daemon
+```
+
+## How to test
+
+Run the full Gradle verification suite (JUnit 5 unit + E2E walking-skeleton smoke tests, Checkstyle `maxWarnings = 0`, and JaCoCo line-coverage verification) and secrets scan:
 
 ```bash
 ./gradlew clean check --no-daemon
-./gradlew run --no-daemon
+gitleaks detect --source . --no-git --config .gitleaks.toml
 ```
 
 ## License

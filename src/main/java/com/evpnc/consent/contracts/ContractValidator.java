@@ -98,6 +98,9 @@ public final class ContractValidator {
 
         AvroCompatibilityValidator avro = new AvroCompatibilityValidator();
         errors.addAll(avro.validate(repoRoot));
+
+        PactContractValidator pactValidator = new PactContractValidator();
+        errors.addAll(pactValidator.validate(repoRoot, openApi, asyncApi, schemas));
         return errors;
     }
 

@@ -76,7 +76,8 @@ Wave 1 contracts, Avro `BACKWARD_TRANSITIVE` schemas, and Java 26 contract/compa
 - [`schemas/consent-receipt.schema.json`](schemas/consent-receipt.schema.json): JSON Schema Draft 2020-12 for ISO/IEC TS 27560:2023 consent receipts with JWS signature metadata.
 - [`schemas/decision.schema.json`](schemas/decision.schema.json): JSON Schema Draft 2020-12 for fail-closed `PERMIT` / `DENY` PDP decisions, reason codes, and TTL bounds.
 - [`schemas/audit-record.schema.json`](schemas/audit-record.schema.json): JSON Schema Draft 2020-12 for tamper-evident SHA-256 hash-chained audit records with WORM anchor metadata.
-- `src/main/java/com/evpnc/consent/contracts/` & `src/test/java/com/evpnc/consent/contracts/`: Java 26 contract and Apache Avro `BACKWARD_TRANSITIVE` compatibility validators (`ContractValidator`, `AvroCompatibilityValidator`, `ValidateContractsCli`, and JUnit 5 tests).
+- [`pacts/`](pacts/): Pact V4 consumer-driven contract fixtures for `EV_PNC_ocpi-emsp` and `EV_PNC_hub-gateway` against `EV_PnC_Consent_decision` (`/v1/decisions/evaluate` HTTP `PERMIT`, fail-closed `DENY`, RFC 9457 `ProblemDetails`) and `EV_PnC_Consent_registry` (`RoamingGrantActive`, `RoamingGrantRevoked`, `SafeguardChanged` CloudEvents/Kafka & Avro projections).
+- `src/main/java/com/evpnc/consent/contracts/` & `src/test/java/com/evpnc/consent/contracts/`: Java 26 contract, Apache Avro `BACKWARD_TRANSITIVE`, and Pact V4 consumer-driven validators (`ContractValidator`, `AvroCompatibilityValidator`, `PactContractValidator`, `ValidateContractsCli`, and JUnit 5 tests).
 
 ## How to run
 

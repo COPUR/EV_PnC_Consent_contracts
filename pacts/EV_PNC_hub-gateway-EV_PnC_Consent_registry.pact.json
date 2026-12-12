@@ -1,0 +1,219 @@
+{
+  "consumer": {
+    "name": "EV_PNC_hub-gateway"
+  },
+  "provider": {
+    "name": "EV_PnC_Consent_registry"
+  },
+  "interactions": [
+    {
+      "type": "Asynchronous/Messages",
+      "description": "consume RoamingGrantActive event for hub gateway read model",
+      "providerStates": [
+        {
+          "name": "roaming consent grant is activated for hubject",
+          "params": {
+            "grantId": "22222222-2222-4222-8222-222222222211",
+            "tenantId": "tr-evpnc-emsp-01"
+          }
+        }
+      ],
+      "metadata": {
+        "topic": "ev.consent.grant-changed.v1",
+        "messageName": "RoamingGrantActive",
+        "consumerGroup": "hub-gateway-readmodel",
+        "kafkaKey": "22222222-2222-4222-8222-222222222211",
+        "contentType": "application/json",
+        "headers": {
+          "ce_id": "77777777-7777-4777-8777-777777777701",
+          "ce_specversion": "1.0",
+          "ce_type": "ev.consent.roaming-grant-active.v1",
+          "ce_source": "urn:evpnc:service:consent-registry",
+          "ce_time": "2026-12-12T08:00:00Z",
+          "ce_subject": "22222222-2222-4222-8222-222222222211",
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902c1-01",
+          "correlationid": "corr-hub-grant-active-01",
+          "dataclass": "pseudonymous",
+          "tenant_id": "tr-evpnc-emsp-01"
+        }
+      },
+      "contents": {
+        "contentType": "application/json",
+        "content": {
+          "eventId": "77777777-7777-4777-8777-777777777701",
+          "eventType": "RoamingGrantActive",
+          "eventVersion": 1,
+          "specVersion": "1.0",
+          "occurredAt": "2026-12-12T08:00:00Z",
+          "source": "urn:evpnc:service:consent-registry",
+          "subject": "22222222-2222-4222-8222-222222222211",
+          "tenantId": "tr-evpnc-emsp-01",
+          "correlationId": "corr-hub-grant-active-01",
+          "dataClassification": "pseudonymous",
+          "payload": {
+            "grantId": "22222222-2222-4222-8222-222222222211",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 1,
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "hubject",
+            "purposes": [
+              "ROAMING_AUTHORIZATION",
+              "PNC_CERT_PROVISIONING"
+            ],
+            "dataCategories": [
+              "TOKEN_UID",
+              "EMAID_CONTRACT_REF",
+              "CHARGING_SESSION_REF"
+            ],
+            "safeguardId": "33333333-3333-4333-8333-333333333311",
+            "source": "WEB_PORTAL",
+            "receiptId": "55555555-5555-4555-8555-555555555511",
+            "grantedAt": "2026-12-12T08:00:00Z",
+            "expiresAt": "2027-12-12T08:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "consume RoamingGrantRevoked event to block hub outbound authorization",
+      "providerStates": [
+        {
+          "name": "roaming consent grant is revoked for hubject",
+          "params": {
+            "grantId": "22222222-2222-4222-8222-222222222211",
+            "tenantId": "tr-evpnc-emsp-01"
+          }
+        }
+      ],
+      "metadata": {
+        "topic": "ev.consent.grant-changed.v1",
+        "messageName": "RoamingGrantRevoked",
+        "consumerGroup": "hub-gateway-readmodel",
+        "kafkaKey": "22222222-2222-4222-8222-222222222211",
+        "contentType": "application/json",
+        "headers": {
+          "ce_id": "77777777-7777-4777-8777-777777777702",
+          "ce_specversion": "1.0",
+          "ce_type": "ev.consent.roaming-grant-revoked.v1",
+          "ce_source": "urn:evpnc:service:consent-registry",
+          "ce_time": "2026-12-12T08:10:00Z",
+          "ce_subject": "22222222-2222-4222-8222-222222222211",
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902c2-01",
+          "correlationid": "corr-hub-grant-revoked-02",
+          "dataclass": "pseudonymous",
+          "tenant_id": "tr-evpnc-emsp-01"
+        }
+      },
+      "contents": {
+        "contentType": "application/json",
+        "content": {
+          "eventId": "77777777-7777-4777-8777-777777777702",
+          "eventType": "RoamingGrantRevoked",
+          "eventVersion": 1,
+          "specVersion": "1.0",
+          "occurredAt": "2026-12-12T08:10:00Z",
+          "source": "urn:evpnc:service:consent-registry",
+          "subject": "22222222-2222-4222-8222-222222222211",
+          "tenantId": "tr-evpnc-emsp-01",
+          "correlationId": "corr-hub-grant-revoked-02",
+          "dataClassification": "pseudonymous",
+          "payload": {
+            "grantId": "22222222-2222-4222-8222-222222222211",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 2,
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "hubject",
+            "purposes": [
+              "ROAMING_AUTHORIZATION",
+              "PNC_CERT_PROVISIONING"
+            ],
+            "reasonCode": "DPO_ORDER",
+            "initiatedBy": "DPO",
+            "receiptId": "55555555-5555-4555-8555-555555555512",
+            "revokedAt": "2026-12-12T08:10:00Z",
+            "propagationDeadlineAt": "2026-12-12T08:25:00Z",
+            "requiresTokenInvalidation": true,
+            "requiresPncPoolRemoval": true
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "consume SafeguardChanged event when e-clearing KVKK safeguard is suspended",
+      "providerStates": [
+        {
+          "name": "KVKK cross-border transfer safeguard for e-clearing transitions to SUSPENDED",
+          "params": {
+            "safeguardId": "33333333-3333-4333-8333-333333333313",
+            "tenantId": "tr-evpnc-emsp-01",
+            "hubId": "e-clearing"
+          }
+        }
+      ],
+      "metadata": {
+        "topic": "ev.consent.safeguard-changed.v1",
+        "messageName": "SafeguardChanged",
+        "consumerGroup": "hub-gateway-readmodel",
+        "kafkaKey": "33333333-3333-4333-8333-333333333313",
+        "contentType": "application/json",
+        "headers": {
+          "ce_id": "77777777-7777-4777-8777-777777777703",
+          "ce_specversion": "1.0",
+          "ce_type": "ev.consent.safeguard-changed.v1",
+          "ce_source": "urn:evpnc:service:consent-registry",
+          "ce_time": "2026-12-12T08:12:00Z",
+          "ce_subject": "33333333-3333-4333-8333-333333333313",
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902c3-01",
+          "correlationid": "corr-hub-safeguard-susp-03",
+          "dataclass": "public",
+          "tenant_id": "tr-evpnc-emsp-01"
+        }
+      },
+      "contents": {
+        "contentType": "application/json",
+        "content": {
+          "eventId": "77777777-7777-4777-8777-777777777703",
+          "eventType": "SafeguardChanged",
+          "eventVersion": 2,
+          "specVersion": "1.0",
+          "occurredAt": "2026-12-12T08:12:00Z",
+          "source": "urn:evpnc:service:consent-registry",
+          "subject": "33333333-3333-4333-8333-333333333313",
+          "tenantId": "tr-evpnc-emsp-01",
+          "correlationId": "corr-hub-safeguard-susp-03",
+          "dataClassification": "public",
+          "payload": {
+            "safeguardId": "33333333-3333-4333-8333-333333333313",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 2,
+            "hubId": "e-clearing",
+            "destinationCountry": "DE",
+            "mechanism": "KVKK_STANDARD_CONTRACT",
+            "status": "SUSPENDED",
+            "changeType": "SUSPENDED",
+            "boardNotificationRef": "KVKK-SCC-2026-0042",
+            "boardNotificationDate": "2026-11-15",
+            "effectiveFrom": "2026-11-16T00:00:00Z",
+            "expiresAt": null,
+            "changedAt": "2026-12-12T08:12:00Z"
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "contractSuite": "EV_PnC_Consent_contracts",
+    "schemaVersion": "1.0.0",
+    "requirements": [
+      "RC-GATE-001",
+      "RC-GATE-003",
+      "RC-REV-001",
+      "RC-REV-002"
+    ]
+  }
+}

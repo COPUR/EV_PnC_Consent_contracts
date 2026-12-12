@@ -1,0 +1,154 @@
+{
+  "consumer": {
+    "name": "EV_PNC_ocpi-emsp"
+  },
+  "provider": {
+    "name": "EV_PnC_Consent_registry"
+  },
+  "interactions": [
+    {
+      "type": "Asynchronous/Messages",
+      "description": "consume RoamingGrantActive event for OCPI token sync projection",
+      "providerStates": [
+        {
+          "name": "roaming consent grant is created and activated via outbox",
+          "params": {
+            "grantId": "22222222-2222-4222-8222-222222222201",
+            "tenantId": "tr-evpnc-emsp-01"
+          }
+        }
+      ],
+      "metadata": {
+        "topic": "ev.consent.grant-changed.v1",
+        "messageName": "RoamingGrantActive",
+        "consumerGroup": "ocpi-emsp-token-sync",
+        "kafkaKey": "22222222-2222-4222-8222-222222222201",
+        "contentType": "application/json",
+        "headers": {
+          "ce_id": "44444444-4444-4444-8444-444444444401",
+          "ce_specversion": "1.0",
+          "ce_type": "ev.consent.roaming-grant-active.v1",
+          "ce_source": "urn:evpnc:service:consent-registry",
+          "ce_time": "2026-12-12T08:00:00Z",
+          "ce_subject": "22222222-2222-4222-8222-222222222201",
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+          "correlationid": "corr-reg-grant-active-01",
+          "dataclass": "pseudonymous",
+          "tenant_id": "tr-evpnc-emsp-01"
+        }
+      },
+      "contents": {
+        "contentType": "application/json",
+        "content": {
+          "eventId": "44444444-4444-4444-8444-444444444401",
+          "eventType": "RoamingGrantActive",
+          "eventVersion": 1,
+          "specVersion": "1.0",
+          "occurredAt": "2026-12-12T08:00:00Z",
+          "source": "urn:evpnc:service:consent-registry",
+          "subject": "22222222-2222-4222-8222-222222222201",
+          "tenantId": "tr-evpnc-emsp-01",
+          "correlationId": "corr-reg-grant-active-01",
+          "dataClassification": "pseudonymous",
+          "payload": {
+            "grantId": "22222222-2222-4222-8222-222222222201",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 1,
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "gireve",
+            "purposes": [
+              "ROAMING_TOKEN_SYNC",
+              "ROAMING_AUTHORIZATION"
+            ],
+            "dataCategories": [
+              "TOKEN_UID",
+              "EMAID_CONTRACT_REF"
+            ],
+            "safeguardId": "33333333-3333-4333-8333-333333333301",
+            "source": "MOBILE_APP",
+            "receiptId": "55555555-5555-4555-8555-555555555501",
+            "grantedAt": "2026-12-12T08:00:00Z",
+            "expiresAt": null
+          }
+        }
+      }
+    },
+    {
+      "type": "Asynchronous/Messages",
+      "description": "consume RoamingGrantRevoked event to invalidate OCPI token projection",
+      "providerStates": [
+        {
+          "name": "roaming consent grant is revoked via RC-REV-001 controller endpoint",
+          "params": {
+            "grantId": "22222222-2222-4222-8222-222222222201",
+            "tenantId": "tr-evpnc-emsp-01"
+          }
+        }
+      ],
+      "metadata": {
+        "topic": "ev.consent.grant-changed.v1",
+        "messageName": "RoamingGrantRevoked",
+        "consumerGroup": "ocpi-emsp-token-sync",
+        "kafkaKey": "22222222-2222-4222-8222-222222222201",
+        "contentType": "application/json",
+        "headers": {
+          "ce_id": "44444444-4444-4444-8444-444444444402",
+          "ce_specversion": "1.0",
+          "ce_type": "ev.consent.roaming-grant-revoked.v1",
+          "ce_source": "urn:evpnc:service:consent-registry",
+          "ce_time": "2026-12-12T08:05:00Z",
+          "ce_subject": "22222222-2222-4222-8222-222222222201",
+          "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b8-01",
+          "correlationid": "corr-reg-grant-revoked-02",
+          "dataclass": "pseudonymous",
+          "tenant_id": "tr-evpnc-emsp-01"
+        }
+      },
+      "contents": {
+        "contentType": "application/json",
+        "content": {
+          "eventId": "44444444-4444-4444-8444-444444444402",
+          "eventType": "RoamingGrantRevoked",
+          "eventVersion": 1,
+          "specVersion": "1.0",
+          "occurredAt": "2026-12-12T08:05:00Z",
+          "source": "urn:evpnc:service:consent-registry",
+          "subject": "22222222-2222-4222-8222-222222222201",
+          "tenantId": "tr-evpnc-emsp-01",
+          "correlationId": "corr-reg-grant-revoked-02",
+          "dataClassification": "pseudonymous",
+          "payload": {
+            "grantId": "22222222-2222-4222-8222-222222222201",
+            "tenantId": "tr-evpnc-emsp-01",
+            "version": 2,
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "gireve",
+            "purposes": [
+              "ROAMING_TOKEN_SYNC",
+              "ROAMING_AUTHORIZATION"
+            ],
+            "reasonCode": "USER_WITHDREW_CONSENT",
+            "initiatedBy": "DATA_SUBJECT",
+            "receiptId": "55555555-5555-4555-8555-555555555502",
+            "revokedAt": "2026-12-12T08:05:00Z",
+            "propagationDeadlineAt": "2026-12-12T08:20:00Z",
+            "requiresTokenInvalidation": true,
+            "requiresPncPoolRemoval": false
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "contractSuite": "EV_PnC_Consent_contracts",
+    "schemaVersion": "1.0.0",
+    "requirements": [
+      "RC-GATE-001",
+      "RC-REV-001",
+      "RC-REV-002"
+    ]
+  }
+}

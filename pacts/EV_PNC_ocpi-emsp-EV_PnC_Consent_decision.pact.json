@@ -1,0 +1,380 @@
+{
+  "consumer": {
+    "name": "EV_PNC_ocpi-emsp"
+  },
+  "provider": {
+    "name": "EV_PnC_Consent_decision"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision PERMIT for OCPI token sync on gireve",
+      "providerStates": [
+        {
+          "name": "active roaming grant and valid KVKK safeguard exist for gireve token sync",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "gireve",
+            "purposeCode": "ROAMING_TOKEN_SYNC"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-ocpi-token-sync-01"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_TOKEN_SYNC",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "EMAID_CONTRACT_REF"
+          ],
+          "vehicleRef": "veh_01J9Z8X7W6V5U4T3S2R1",
+          "sessionContext": {
+            "channel": "OCPI_TOKEN_SYNC",
+            "attemptId": "att-ocpi-sync-0001"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=300",
+          "X-Correlation-Id": "corr-ocpi-token-sync-01"
+        },
+        "body": {
+          "decisionId": "11111111-1111-4111-8111-111111111101",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_TOKEN_SYNC",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "EMAID_CONTRACT_REF"
+          ],
+          "outcome": "PERMIT",
+          "reasonCode": "GRANT_AND_SAFEGUARD_VALID",
+          "reasonDetail": "Active roaming grant and valid KVKK safeguard verified.",
+          "ttlSeconds": 300,
+          "failClosed": false,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:05:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222201",
+          "safeguardId": "33333333-3333-4333-8333-333333333301",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-ocpi-token-sync-01"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision PERMIT for OCPI authorize on hubject",
+      "providerStates": [
+        {
+          "name": "active roaming grant and valid KVKK safeguard exist for hubject authorization",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "hubject",
+            "purposeCode": "ROAMING_AUTHORIZATION"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-ocpi-auth-0002"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "CHARGING_SESSION_REF"
+          ],
+          "vehicleRef": null,
+          "sessionContext": {
+            "channel": "OCPI_AUTHORIZE",
+            "attemptId": "att-ocpi-auth-0002"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=600",
+          "X-Correlation-Id": "corr-ocpi-auth-0002"
+        },
+        "body": {
+          "decisionId": "11111111-1111-4111-8111-111111111102",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "CHARGING_SESSION_REF"
+          ],
+          "outcome": "PERMIT",
+          "reasonCode": "GRANT_AND_SAFEGUARD_VALID",
+          "reasonDetail": "Active authorization consent and valid KVKK safeguard verified.",
+          "ttlSeconds": 600,
+          "failClosed": false,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:10:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222202",
+          "safeguardId": "33333333-3333-4333-8333-333333333302",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-ocpi-auth-0002"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision DENY when grant has been revoked",
+      "providerStates": [
+        {
+          "name": "roaming consent grant is REVOKED for gireve token sync",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R2",
+            "hubId": "gireve",
+            "purposeCode": "ROAMING_TOKEN_SYNC"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-ocpi-revoked-03"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R2",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_TOKEN_SYNC",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "sessionContext": {
+            "channel": "OCPI_TOKEN_SYNC",
+            "attemptId": "att-ocpi-revoked-03"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "X-Correlation-Id": "corr-ocpi-revoked-03"
+        },
+        "body": {
+          "decisionId": "11111111-1111-4111-8111-111111111103",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R2",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_TOKEN_SYNC",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "outcome": "DENY",
+          "reasonCode": "GRANT_REVOKED",
+          "reasonDetail": "Roaming consent grant has been revoked by data subject.",
+          "ttlSeconds": 0,
+          "failClosed": true,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:00:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222203",
+          "safeguardId": null,
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-ocpi-revoked-03"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision DENY when no active grant exists",
+      "providerStates": [
+        {
+          "name": "no consent grant exists for driver and hub",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R3",
+            "hubId": "hubject",
+            "purposeCode": "ROAMING_AUTHORIZATION"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-ocpi-nogrant-04"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R3",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "X-Correlation-Id": "corr-ocpi-nogrant-04"
+        },
+        "body": {
+          "decisionId": "11111111-1111-4111-8111-111111111104",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R3",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "outcome": "DENY",
+          "reasonCode": "NO_ACTIVE_GRANT",
+          "reasonDetail": "No active roaming consent grant found for partner and purpose.",
+          "ttlSeconds": 0,
+          "failClosed": true,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:00:00Z",
+          "grantId": null,
+          "safeguardId": null,
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-ocpi-nogrant-04"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision 403 problem details on tenant scope mismatch",
+      "providerStates": [
+        {
+          "name": "caller token tenant_id mismatches X-Tenant-Id header",
+          "params": {
+            "headerTenantId": "tr-evpnc-emsp-99"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-99",
+          "X-Correlation-Id": "corr-ocpi-tenant-403"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_TOKEN_SYNC",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "Content-Type": "application/problem+json",
+          "X-Correlation-Id": "corr-ocpi-tenant-403"
+        },
+        "body": {
+          "type": "https://errors.consent.evpnc.example/tenant_scope_mismatch",
+          "title": "Tenant Scope Mismatch",
+          "status": 403,
+          "code": "tenant_scope_mismatch",
+          "detail": "X-Tenant-Id header does not match authenticated token tenant_id claim.",
+          "instance": "/v1/decisions/evaluate",
+          "correlationId": "corr-ocpi-tenant-403"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision 503 problem details forces fail-closed client DENY",
+      "providerStates": [
+        {
+          "name": "consent decision read model or backend store is unavailable",
+          "params": {
+            "degraded": true
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-ocpi-unavail-503"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ]
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Content-Type": "application/problem+json",
+          "Retry-After": "15",
+          "X-Correlation-Id": "corr-ocpi-unavail-503"
+        },
+        "body": {
+          "type": "https://errors.consent.evpnc.example/pdp_unavailable_fail_closed",
+          "title": "PDP Unavailable",
+          "status": 503,
+          "code": "pdp_unavailable_fail_closed",
+          "detail": "Consent decision backend unavailable; caller must fail closed as DENY.",
+          "instance": "/v1/decisions/evaluate",
+          "correlationId": "corr-ocpi-unavail-503"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "contractSuite": "EV_PnC_Consent_contracts",
+    "schemaVersion": "1.0.0",
+    "requirements": [
+      "RC-GATE-001",
+      "RC-GATE-003"
+    ]
+  }
+}

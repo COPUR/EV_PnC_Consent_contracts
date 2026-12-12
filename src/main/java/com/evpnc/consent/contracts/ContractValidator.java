@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLParser;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -98,6 +99,23 @@ public final class ContractValidator {
 
         AvroCompatibilityValidator avro = new AvroCompatibilityValidator();
         errors.addAll(avro.validate(repoRoot));
+
+        AvroJava26Codegen codegen = new AvroJava26Codegen();
+        errors.addAll(codegen.verifyUpToDate(repoRoot));
+
+        ApicurioCompatibilityChecker apicurio = new ApicurioCompatibilityChecker();
+        errors.addAll(apicurio.validate(repoRoot, asyncApi));
+        String apicurioUrl = System.getenv("APICURIO_REGISTRY_URL");
+        if (apicurioUrl != null && !apicurioUrl.isBlank()) {
+            try {
+                errors.addAll(apicurio.checkRemoteCompatibility(URI.create(apicurioUrl.trim()), repoRoot));
+            } catch (IllegalArgumentException ex) {
+                errors.add("Invalid APICURIO_REGISTRY_URL: " + ex.getMessage());
+            }
+        }
+
+        PactContractValidator pactValidator = new PactContractValidator();
+        errors.addAll(pactValidator.validate(repoRoot, openApi, asyncApi, schemas));
         return errors;
     }
 

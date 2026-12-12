@@ -1,0 +1,346 @@
+{
+  "consumer": {
+    "name": "EV_PNC_hub-gateway"
+  },
+  "provider": {
+    "name": "EV_PnC_Consent_decision"
+  },
+  "interactions": [
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision PERMIT for hubject online authorization",
+      "providerStates": [
+        {
+          "name": "active roaming grant and KVKK safeguard exist for hubject",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "hubject",
+            "purposeCode": "ROAMING_AUTHORIZATION"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-hub-hubject-0001"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "EMAID_CONTRACT_REF",
+            "CHARGING_SESSION_REF"
+          ],
+          "vehicleRef": "veh_01J9Z8X7W6V5U4T3S2R1",
+          "sessionContext": {
+            "channel": "OCPI_AUTHORIZE",
+            "attemptId": "att-hub-hubject-0001"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=300",
+          "X-Correlation-Id": "corr-hub-hubject-0001"
+        },
+        "body": {
+          "decisionId": "66666666-6666-4666-8666-666666666601",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID",
+            "EMAID_CONTRACT_REF",
+            "CHARGING_SESSION_REF"
+          ],
+          "outcome": "PERMIT",
+          "reasonCode": "GRANT_AND_SAFEGUARD_VALID",
+          "reasonDetail": "Active hubject roaming consent and KVKK safeguard verified.",
+          "ttlSeconds": 300,
+          "failClosed": false,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:05:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222211",
+          "safeguardId": "33333333-3333-4333-8333-333333333311",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-hub-hubject-0001"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision PERMIT for gireve token sync and CDR settlement",
+      "providerStates": [
+        {
+          "name": "active roaming grant and KVKK safeguard exist for gireve session and CDR",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+            "hubId": "gireve",
+            "purposeCode": "ROAMING_SESSION_AND_CDR"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-hub-gireve-0002"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_SESSION_AND_CDR",
+          "requestedDataCategories": [
+            "CHARGING_SESSION_REF",
+            "CDR_SETTLEMENT_DATA"
+          ],
+          "sessionContext": {
+            "channel": "OCPI_TOKEN_SYNC",
+            "attemptId": "att-hub-gireve-0002"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "max-age=450",
+          "X-Correlation-Id": "corr-hub-gireve-0002"
+        },
+        "body": {
+          "decisionId": "66666666-6666-4666-8666-666666666602",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "gireve",
+          "purposeCode": "ROAMING_SESSION_AND_CDR",
+          "requestedDataCategories": [
+            "CHARGING_SESSION_REF",
+            "CDR_SETTLEMENT_DATA"
+          ],
+          "outcome": "PERMIT",
+          "reasonCode": "GRANT_AND_SAFEGUARD_VALID",
+          "reasonDetail": "Active gireve CDR transfer consent and KVKK safeguard verified.",
+          "ttlSeconds": 450,
+          "failClosed": false,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:07:30Z",
+          "grantId": "22222222-2222-4222-8222-222222222212",
+          "safeguardId": "33333333-3333-4333-8333-333333333312",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-hub-gireve-0002"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision DENY when e-clearing KVKK safeguard is suspended",
+      "providerStates": [
+        {
+          "name": "e-clearing cross-border safeguard is SUSPENDED",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "hubId": "e-clearing",
+            "safeguardStatus": "SUSPENDED"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-hub-echx-susp-03"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "e-clearing",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "sessionContext": {
+            "channel": "OCPI_AUTHORIZE",
+            "attemptId": "att-hub-echx-0003"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "X-Correlation-Id": "corr-hub-echx-susp-03"
+        },
+        "body": {
+          "decisionId": "66666666-6666-4666-8666-666666666603",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "e-clearing",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "outcome": "DENY",
+          "reasonCode": "SAFEGUARD_SUSPENDED",
+          "reasonDetail": "KVKK cross-border transfer safeguard for e-clearing is suspended.",
+          "ttlSeconds": 0,
+          "failClosed": true,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:00:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222213",
+          "safeguardId": "33333333-3333-4333-8333-333333333313",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-hub-echx-susp-03"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision DENY when PNC cert provisioning data category is unconsented",
+      "providerStates": [
+        {
+          "name": "grant exists without EVCO_ID category for hubject PnC cert provisioning",
+          "params": {
+            "tenantId": "tr-evpnc-emsp-01",
+            "hubId": "hubject",
+            "purposeCode": "PNC_CERT_PROVISIONING"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-hub-pnc-deny-04"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "PNC_CERT_PROVISIONING",
+          "requestedDataCategories": [
+            "EVCO_ID",
+            "VEHICLE_BINDING_REF"
+          ],
+          "sessionContext": {
+            "channel": "PNC_CONTRACT_CERT",
+            "attemptId": "att-hub-pnc-0004"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "X-Correlation-Id": "corr-hub-pnc-deny-04"
+        },
+        "body": {
+          "decisionId": "66666666-6666-4666-8666-666666666604",
+          "tenantId": "tr-evpnc-emsp-01",
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "PNC_CERT_PROVISIONING",
+          "requestedDataCategories": [
+            "EVCO_ID",
+            "VEHICLE_BINDING_REF"
+          ],
+          "outcome": "DENY",
+          "reasonCode": "DATA_CATEGORY_NOT_CONSENTED",
+          "reasonDetail": "Grant does not authorize EVCO_ID or VEHICLE_BINDING_REF transfer.",
+          "ttlSeconds": 0,
+          "failClosed": true,
+          "evaluatedAt": "2026-12-12T08:00:00Z",
+          "expiresAt": "2026-12-12T08:00:00Z",
+          "grantId": "22222222-2222-4222-8222-222222222214",
+          "safeguardId": "33333333-3333-4333-8333-333333333311",
+          "policyVersion": "v1.0.0",
+          "correlationId": "corr-hub-pnc-deny-04"
+        }
+      }
+    },
+    {
+      "type": "Synchronous/HTTP",
+      "description": "evaluate decision 422 problem details on invalid vehicleRef format",
+      "providerStates": [
+        {
+          "name": "caller submits malformed request field failing domain validation",
+          "params": {
+            "field": "vehicleRef"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/v1/decisions/evaluate",
+        "headers": {
+          "Authorization": "Bearer contract-test-token",
+          "Content-Type": "application/json",
+          "X-Tenant-Id": "tr-evpnc-emsp-01",
+          "X-Correlation-Id": "corr-hub-invalid-422"
+        },
+        "body": {
+          "driverRef": "drv_01J9Z8X7W6V5U4T3S2R1",
+          "hubId": "hubject",
+          "purposeCode": "ROAMING_AUTHORIZATION",
+          "requestedDataCategories": [
+            "TOKEN_UID"
+          ],
+          "vehicleRef": "bad-veh"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Content-Type": "application/problem+json",
+          "X-Correlation-Id": "corr-hub-invalid-422"
+        },
+        "body": {
+          "type": "https://errors.consent.evpnc.example/domain_validation_failed",
+          "title": "Unprocessable Entity",
+          "status": 422,
+          "code": "domain_validation_failed",
+          "detail": "Requested context failed contract schema validation.",
+          "instance": "/v1/decisions/evaluate",
+          "correlationId": "corr-hub-invalid-422",
+          "errors": [
+            {
+              "field": "vehicleRef",
+              "code": "invalid_format",
+              "message": "vehicleRef must match ^veh_[a-zA-Z0-9_-]{6,124}$"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "contractSuite": "EV_PnC_Consent_contracts",
+    "schemaVersion": "1.0.0",
+    "requirements": [
+      "RC-GATE-001",
+      "RC-GATE-003"
+    ]
+  }
+}

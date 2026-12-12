@@ -53,7 +53,7 @@ flowchart LR
 
 ### 4.3 Application (owner: application-architect)
 
-- **Current state:** Pure contract-and-validator library/CLI (`ContractValidator`, `AvroCompatibilityValidator`, `ApicurioCompatibilityChecker`, `AvroJava26Codegen`, `PactContractValidator`, `ValidateContractsCli`) validating structural invariants (`X-Tenant-Id`, `Idempotency-Key`, strict RFC 9457 `ProblemDetails`, CloudEvents headers, fail-closed decision rules), Avro DTO codegen freshness (`events/v1/`), and Pact V4 fixtures (`pacts/`) with JUnit 5 suites (`ContractAndAvroValidatorTest`, `AvroCodegenAndApicurioCompatibilityTest`, `PactContractValidatorTest`, `WalkingSkeletonSmokeTest`).
+- **Current state:** Pure contract-and-validator library/CLI (`ContractValidator`, `AvroCompatibilityValidator`, `ApicurioCompatibilityChecker`, `AvroJava26Codegen`, `PactContractValidator`, `ValidateContractsCli`) validating structural invariants (`X-Tenant-Id`, `Idempotency-Key`, strict RFC 9457 `ProblemDetails`, CloudEvents headers, fail-closed decision rules), Avro DTO codegen freshness (`events/v1/`), and Pact V4 fixtures (`pacts/`) with JUnit 5 suites (`ContractAndAvroValidatorTest`, `AvroCodegenAndApicurioTest`, `PactContractValidatorTest`, `WalkingSkeletonSmokeTest`).
 - **Target vision:** Multi-language contract SDK publishing (Java 26, TypeScript, Swift — zero Kotlin per `ADR-0012`) and bidirectional schema/manifest drift checks (`PLT-71`, `PLT-76`).
 - **Gaps:** TypeScript and Swift SDK generators and `api-manifest.yaml` pilot generation (`PLT-70` / `PLT-76`) remain open.
 

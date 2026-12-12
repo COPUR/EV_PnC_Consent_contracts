@@ -253,6 +253,37 @@ class AvroCodegenAndApicurioTest {
         assertContainsError(driftErrs, "Out-of-date generated Avro binding");
     }
 
+    @Test
+    void nullableEnumSchemaGeneratesUnionExtractorHelper(@TempDir Path tmpAvro) throws IOException {
+        String schemaJson = """
+            {
+              "type": "record",
+              "name": "SampleNullableEnumV1",
+              "namespace": "com.evpnc.consent.events.v1",
+              "fields": [
+                { "name": "id", "type": "string" },
+                {
+                  "name": "mode",
+                  "type": [
+                    "null",
+                    { "type": "enum", "name": "SampleMode", "symbols": ["FAST", "SAFE"] }
+                  ],
+                  "default": null
+                }
+              ]
+            }
+            """;
+        Files.writeString(tmpAvro.resolve("ev.consent.sample.v1.avsc"), schemaJson, StandardCharsets.UTF_8);
+        AvroJava26Codegen codegen = new AvroJava26Codegen();
+        var rendered = codegen.renderAll(tmpAvro);
+        String dtoSrc = rendered.get(Path.of("com/evpnc/consent/events/v1/SampleNullableEnumV1.java"));
+        assertNotNull(dtoSrc);
+        assertTrue(dtoSrc.contains("nullableEnumSchema(\"mode\")"),
+            () -> "Expected nullableEnumSchema helper usage in:\n" + dtoSrc);
+        assertTrue(dtoSrc.contains("filter(s -> s.getType() == Schema.Type.ENUM)"),
+            () -> "Expected union ENUM extraction in:\n" + dtoSrc);
+    }
+
     private static void assertContainsError(List<String> errors, String substring) {
         assertTrue(errors.stream().anyMatch(e -> e.contains(substring)),
             () -> "Expected error containing '" + substring + "' but got: " + errors);

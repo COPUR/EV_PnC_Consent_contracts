@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -136,7 +137,8 @@ public final class ApicurioCompatibilityChecker {
     }
 
     /**
-     * Posts every schema in {@code avro/*.avsc} to an Apicurio ccompat v7 compatibility endpoint
+     * Posts every schema registered in {@code avro/apicurio-registry-manifest.json} (or the
+     * canonical fallback map) to an Apicurio ccompat v7 compatibility endpoint
      * ({@code /compatibility/subjects/<subject>/versions/latest}).
      *
      * @param registryBaseUrl Apicurio ccompat v7 base URI
@@ -146,14 +148,18 @@ public final class ApicurioCompatibilityChecker {
     public List<String> checkRemoteCompatibility(URI registryBaseUrl, Path repoRoot) {
         List<String> errors = new ArrayList<>();
         Path avroDir = repoRoot.resolve("avro");
+        Map<String, String> subjectFiles = resolveRemoteSubjectMap(avroDir, errors);
+        if (!errors.isEmpty()) {
+            return errors;
+        }
         String base = registryBaseUrl.toString().replaceAll("/+$", "");
         HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
-        for (Map.Entry<String, String> entry : REQUIRED_SCHEMA_TOPICS.entrySet()) {
-            String schemaFile = entry.getKey();
-            String subject = entry.getValue() + "-value";
+        for (Map.Entry<String, String> entry : subjectFiles.entrySet()) {
+            String subject = entry.getKey();
+            String schemaFile = entry.getValue();
             Path file = avroDir.resolve(schemaFile);
             if (!Files.isRegularFile(file)) {
                 errors.add("Missing Avro schema for remote compatibility check: " + schemaFile);
@@ -162,6 +168,35 @@ public final class ApicurioCompatibilityChecker {
             checkSingleRemoteSubject(client, base, subject, file, errors);
         }
         return errors;
+    }
+
+    private Map<String, String> resolveRemoteSubjectMap(Path avroDir, List<String> errors) {
+        Map<String, String> subjectFiles = new LinkedHashMap<>();
+        Path manifestFile = avroDir.resolve(MANIFEST_FILENAME);
+        if (Files.isRegularFile(manifestFile)) {
+            try {
+                JsonNode manifest = jsonMapper.readTree(Files.readString(manifestFile, StandardCharsets.UTF_8));
+                JsonNode artifacts = manifest.path("artifacts");
+                if (artifacts.isArray()) {
+                    for (JsonNode art : artifacts) {
+                        String artifactId = art.path("artifactId").asText("");
+                        String schemaFile = art.path("schemaFile").asText("");
+                        if (!artifactId.isBlank() && !schemaFile.isBlank()) {
+                            subjectFiles.put(artifactId, schemaFile);
+                        }
+                    }
+                }
+            } catch (IOException ex) {
+                errors.add(MANIFEST_FILENAME + ": unable to read for remote check: " + ex.getMessage());
+                return subjectFiles;
+            }
+        }
+        if (subjectFiles.isEmpty()) {
+            for (Map.Entry<String, String> entry : REQUIRED_SCHEMA_TOPICS.entrySet()) {
+                subjectFiles.put(entry.getValue() + "-value", entry.getKey());
+            }
+        }
+        return subjectFiles;
     }
 
     private void validateArtifact(

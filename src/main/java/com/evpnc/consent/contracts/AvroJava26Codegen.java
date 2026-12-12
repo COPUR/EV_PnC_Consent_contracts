@@ -185,6 +185,8 @@ public final class AvroJava26Codegen {
     private static String renderRecord(String pkg, Schema recordSchema) {
         List<Schema.Field> fields = recordSchema.getFields();
         boolean hasArray = fields.stream().anyMatch(f -> unwrapNullable(f.schema()).getType() == Schema.Type.ARRAY);
+        boolean hasNullableEnum = fields.stream()
+            .anyMatch(f -> isNullable(f.schema()) && unwrapNullable(f.schema()).getType() == Schema.Type.ENUM);
 
         StringBuilder sb = new StringBuilder();
         sb.append("package ").append(pkg).append(";\n\n");
@@ -206,6 +208,9 @@ public final class AvroJava26Codegen {
         sb.append("\n    public static final Schema SCHEMA = new Schema.Parser().parse(SCHEMA_JSON);\n\n");
         appendCompactConstructor(sb, recordSchema.getName(), fields);
         appendToAvroRecord(sb, fields);
+        if (hasNullableEnum) {
+            appendNullableEnumHelper(sb);
+        }
         appendFromAvroRecord(sb, recordSchema.getName(), fields);
         appendByteCodecs(sb, recordSchema.getName());
         sb.append("}\n");
@@ -286,19 +291,30 @@ public final class AvroJava26Codegen {
         for (Schema.Field f : fields) {
             Schema base = unwrapNullable(f.schema());
             if (base.getType() == Schema.Type.ENUM) {
-                String enumExpr = "new GenericData.EnumSymbol(SCHEMA.getField(\"" + f.name()
-                    + "\").schema(), " + f.name() + ".name())";
                 if (isNullable(f.schema())) {
+                    String sym = "new GenericData.EnumSymbol(nullableEnumSchema(\"" + f.name()
+                        + "\"), " + f.name() + ".name())";
                     sb.append("        rec.put(\"").append(f.name()).append("\", ")
-                        .append(f.name()).append(" == null ? null : ").append(enumExpr).append(");\n");
+                        .append(f.name()).append(" == null ? null : ").append(sym).append(");\n");
                 } else {
-                    sb.append("        rec.put(\"").append(f.name()).append("\", ").append(enumExpr).append(");\n");
+                    String sym = "new GenericData.EnumSymbol(SCHEMA.getField(\"" + f.name()
+                        + "\").schema(), " + f.name() + ".name())";
+                    sb.append("        rec.put(\"").append(f.name()).append("\", ").append(sym).append(");\n");
                 }
             } else {
                 sb.append("        rec.put(\"").append(f.name()).append("\", ").append(f.name()).append(");\n");
             }
         }
         sb.append("        return rec;\n");
+        sb.append("    }\n\n");
+    }
+
+    private static void appendNullableEnumHelper(StringBuilder sb) {
+        sb.append("    private static Schema nullableEnumSchema(String fieldName) {\n");
+        sb.append("        return SCHEMA.getField(fieldName).schema().getTypes().stream()\n");
+        sb.append("            .filter(s -> s.getType() == Schema.Type.ENUM)\n");
+        sb.append("            .findFirst()\n");
+        sb.append("            .orElseThrow();\n");
         sb.append("    }\n\n");
     }
 

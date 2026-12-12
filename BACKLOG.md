@@ -7,5 +7,5 @@
 - [x] **CON-4 (`scripts/validate-contracts.py`, `tests/test_contracts.py`, `.github/workflows/ci.yml`)**: Zero-dependency stdlib validator, unit test suite, and SHA-pinned CI workflow.
 
 ## Next Waves (Wave 2–3)
-- [ ] **CON-5 (Apicurio Avro Codegen)**: Generate Java 26 DTOs/Avro bindings once Apicurio Schema Registry integration (`ADR-0010`) is enabled in Wave 2.
+- [x] **CON-5 (Apicurio Avro Codegen)**: Generate Java 26 DTOs/Avro bindings (`com.evpnc.consent.events.v1.*`) with `AvroJava26Codegen` and enforce Apicurio Schema Registry compatibility (`avro/apicurio-registry-manifest.json`, `ApicurioCompatibilityChecker`, optional `APICURIO_REGISTRY_URL` ccompat v7 CI gate).
 - [x] **CON-6 (Consumer-Driven Contract Fixtures)**: Publish Pact V4 consumer-driven contract verification fixtures under `pacts/` for `EV_PNC_ocpi-emsp` and `EV_PNC_hub-gateway` backed by `PactContractValidator`.

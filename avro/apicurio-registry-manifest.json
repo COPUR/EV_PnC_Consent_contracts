@@ -1,0 +1,43 @@
+{
+  "registryVendor": "apicurio",
+  "ccompatApiVersion": "v7",
+  "groupId": "com.evpnc.consent.events",
+  "namingStrategy": "TopicNameStrategy",
+  "defaultCompatibilityRule": "BACKWARD_TRANSITIVE",
+  "defaultValidityRule": "FULL",
+  "artifacts": [
+    {
+      "artifactId": "ev.consent.grant-changed.v1-value",
+      "topic": "ev.consent.grant-changed.v1",
+      "schemaFile": "ev.consent.grant-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.ConsentGrantChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "3338fe1d1c4bb0884a92d57549ac01dd2607b2c1e43b8983a2de69d1cdeb6578",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.grant-event-logged.v1-value",
+      "topic": "ev.consent.grant-event-logged.v1",
+      "schemaFile": "ev.consent.grant-event-logged.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.ConsentGrantEventLoggedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "655298ce3b8126102b4948df6e1ac6d77f4d81ab61780402b4a74bd9dd8870a3",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.decision-logged.v1-value",
+      "topic": "ev.consent.decision-logged.v1",
+      "schemaFile": "ev.consent.decision-logged.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.ConsentDecisionLoggedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "9159bbacb0924869c6e53a8c5acfaf93793d63bf6383a1ea3aef219287b8b111",
+      "baselineSchemas": []
+    }
+  ]
+}

@@ -38,6 +38,39 @@
       "validityRule": "FULL",
       "canonicalFingerprintSha256": "9159bbacb0924869c6e53a8c5acfaf93793d63bf6383a1ea3aef219287b8b111",
       "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.guest-adhoc-changed.v1-value",
+      "topic": "ev.consent.guest-adhoc-changed.v1",
+      "schemaFile": "ev.consent.guest-adhoc-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.GuestAdHocChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "d8afa6f73272f30c1449239376c7a4345f3c1c1911c26cbd56f92b7ed6ec7099",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.eudi-pid-changed.v1-value",
+      "topic": "ev.consent.eudi-pid-changed.v1",
+      "schemaFile": "ev.consent.eudi-pid-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.EudiPidChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "1a0758a03a5703f848d42c28c42d1e4118a3043de2ae4dbe85ab3dce8bafe0d8",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.data-act-share-changed.v1-value",
+      "topic": "ev.consent.data-act-share-changed.v1",
+      "schemaFile": "ev.consent.data-act-share-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.DataActShareChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "8d72beb0232e5226ae38aa581adeb6169aaa0fface3f600fdf58a0b6969b4694",
+      "baselineSchemas": []
     }
   ]
 }

@@ -1,0 +1,85 @@
+{
+  "type": "record",
+  "name": "EudiPidChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "EUDI Wallet PID contract-onboarding identity verification event (EV-J1 / EV-14 / eIDAS 2.0).",
+  "fields": [
+    {
+      "name": "bindingId",
+      "type": "string"
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "emaid",
+      "type": "string"
+    },
+    {
+      "name": "pidIssuerId",
+      "type": "string"
+    },
+    {
+      "name": "pidCredentialHash",
+      "type": "string"
+    },
+    {
+      "name": "holderJwkThumbprint",
+      "type": "string"
+    },
+    {
+      "name": "assuranceLevel",
+      "type": "string",
+      "default": "HIGH"
+    },
+    {
+      "name": "legalBasis",
+      "type": {
+        "type": "enum",
+        "name": "EudiLegalBasis",
+        "symbols": [
+          "EIDAS_2_ARF_PID_ONBOARDING"
+        ]
+      }
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "EudiPidStatus",
+        "symbols": [
+          "BOUND",
+          "REJECTED",
+          "REVOKED"
+        ]
+      }
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "EudiPidBound"
+    },
+    {
+      "name": "rejectionReasonCode",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "mandateId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "updatedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

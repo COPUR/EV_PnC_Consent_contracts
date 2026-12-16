@@ -195,6 +195,72 @@ channels:
           retention.ms: 2592000000
           min.insync.replicas: 2
         bindingVersion: 0.5.0
+  guestAdhocChanged:
+    address: ev.consent.guest-adhoc-changed.v1
+    title: Guest Ad-Hoc AFIR Charging Events
+    description: |
+      Compacted state topic keyed by `preauthId` carrying `GuestAdHocChanged` events for
+      non-account AFIR ad-hoc card/QR charging (`CON-36`, `EV-J3`, `EV-06`, `EV-07`).
+    messages:
+      GuestAdHocChanged:
+        $ref: '#/components/messages/GuestAdHocChanged'
+    bindings:
+      kafka:
+        topic: ev.consent.guest-adhoc-changed.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
+  eudiPidChanged:
+    address: ev.consent.eudi-pid-changed.v1
+    title: EUDI Wallet PID Binding Events
+    description: |
+      Compacted state topic keyed by `bindingId` carrying `EudiPidChanged` events for
+      eIDAS 2.0 EUDI Wallet PID onboarding and revocation (`CON-38`, `CON-39`, `EV-J1`, `EV-14`).
+    messages:
+      EudiPidChanged:
+        $ref: '#/components/messages/EudiPidChanged'
+    bindings:
+      kafka:
+        topic: ev.consent.eudi-pid-changed.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
+  dataActShareChanged:
+    address: ev.consent.data-act-share-changed.v1
+    title: EU Data Act Third-Party Data Share Events
+    description: |
+      Compacted state topic keyed by `shareId` carrying `DataActShareChanged` events for
+      EU Data Act (EU 2023/2854) consented vehicle data sharing (`CON-37`, `CON-39`, `EV-J4`, `EV-13`).
+    messages:
+      DataActShareChanged:
+        $ref: '#/components/messages/DataActShareChanged'
+    bindings:
+      kafka:
+        topic: ev.consent.data-act-share-changed.v1
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          cleanup.policy:
+            - compact
+          min.insync.replicas: 2
+          segment.ms: 86400000
+          max.compaction.lag.ms: 86400000
+          delete.retention.ms: 86400000
+        bindingVersion: 0.5.0
 operations:
   publishRoamingGrantActive:
     action: send
@@ -421,6 +487,96 @@ operations:
           enum:
             - consent-audit-archiver
         bindingVersion: 0.5.0
+  publishGuestAdHocChanged:
+    action: send
+    channel:
+      $ref: '#/channels/guestAdhocChanged'
+    title: Publish GuestAdHocChanged event
+    summary: Emitted via transactional outbox for AFIR guest pre-auth and CDR capture state transitions.
+    messages:
+      - $ref: '#/channels/guestAdhocChanged/messages/GuestAdHocChanged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeGuestAdHocChanges:
+    action: receive
+    channel:
+      $ref: '#/channels/guestAdhocChanged'
+    title: Consume GuestAdHocChanged events
+    summary: Consumed by guest invoicing and EV PnC telemetry projectors.
+    messages:
+      - $ref: '#/channels/guestAdhocChanged/messages/GuestAdHocChanged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - ev-pnc-invoicing-guest
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
+  publishEudiPidChanged:
+    action: send
+    channel:
+      $ref: '#/channels/eudiPidChanged'
+    title: Publish EudiPidChanged event
+    summary: Emitted via transactional outbox when an EUDI PID binding is verified, rejected, or revoked.
+    messages:
+      - $ref: '#/channels/eudiPidChanged/messages/EudiPidChanged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeEudiPidChanges:
+    action: receive
+    channel:
+      $ref: '#/channels/eudiPidChanged'
+    title: Consume EudiPidChanged events
+    summary: Consumed by contract onboarding read models and consent audit archiver.
+    messages:
+      - $ref: '#/channels/eudiPidChanged/messages/EudiPidChanged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - pnc-onboarding-readmodel
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
+  publishDataActShareChanged:
+    action: send
+    channel:
+      $ref: '#/channels/dataActShareChanged'
+    title: Publish DataActShareChanged event
+    summary: Emitted via transactional outbox when an EU Data Act vehicle share is created, confirmed, or revoked.
+    messages:
+      - $ref: '#/channels/dataActShareChanged/messages/DataActShareChanged'
+    bindings:
+      kafka:
+        clientId:
+          type: string
+          const: consent-registry-outbox
+        bindingVersion: 0.5.0
+  consumeDataActShareChanges:
+    action: receive
+    channel:
+      $ref: '#/channels/dataActShareChanged'
+    title: Consume DataActShareChanged events
+    summary: Consumed by EU Data Act sharing audit and telemetry projections.
+    messages:
+      - $ref: '#/channels/dataActShareChanged/messages/DataActShareChanged'
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum:
+            - data-act-share-projector
+            - consent-audit-archiver
+        bindingVersion: 0.5.0
 components:
   securitySchemes:
     mutualTls:
@@ -550,6 +706,51 @@ components:
             $ref: '#/components/schemas/DecisionKey'
           schemaIdLocation: header
           bindingVersion: 0.5.0
+    GuestAdHocChanged:
+      name: GuestAdHocChanged
+      title: GuestAdHocChanged Event
+      summary: Published when a non-account AFIR guest pre-authorisation or CDR capture changes state (`EV-J3`).
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/GuestAdHocChangedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/PreauthKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
+    EudiPidChanged:
+      name: EudiPidChanged
+      title: EudiPidChanged Event
+      summary: Published when an EUDI Wallet PID onboarding binding is created, rejected, or revoked (`EV-J1`).
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/EudiPidChangedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/BindingKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
+    DataActShareChanged:
+      name: DataActShareChanged
+      title: DataActShareChanged Event
+      summary: Published when an EU Data Act vehicle-data share is requested, confirmed, or revoked (`EV-J4`).
+      contentType: application/json
+      headers:
+        $ref: '#/components/schemas/KafkaEventHeaders'
+      payload:
+        $ref: '#/components/schemas/DataActShareChangedEnvelope'
+      bindings:
+        kafka:
+          key:
+            $ref: '#/components/schemas/ShareKey'
+          schemaIdLocation: header
+          bindingVersion: 0.5.0
   schemas:
     Uuid:
       type: string
@@ -565,6 +766,11 @@ components:
       minLength: 8
       maxLength: 128
       pattern: '^drv_[a-zA-Z0-9_-]{6,124}$'
+    VehicleRef:
+      type: string
+      minLength: 8
+      maxLength: 128
+      pattern: '^(veh|vref)[_-][a-zA-Z0-9_-]{6,124}$'
     HubId:
       type: string
       minLength: 2
@@ -600,6 +806,21 @@ components:
       format: uuid
       pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
       description: Append-only topic partition key (`decisionId`), never a personal identifier.
+    PreauthKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`preauthId`) for non-account guest AFIR sessions (`EV-J3`).
+    BindingKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`bindingId`) for EUDI PID contract bindings (`EV-J1`).
+    ShareKey:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: Compacted topic partition key (`shareId`) for EU Data Act vehicle data shares (`EV-J4`).
     DataClassification:
       type: string
       enum:
@@ -705,6 +926,9 @@ components:
             - ev.consent.revocation-propagation.v1
             - ev.consent.grant-event-logged.v1
             - ev.consent.decision-logged.v1
+            - ev.consent.guest-adhoc-changed.v1
+            - ev.consent.eudi-pid-changed.v1
+            - ev.consent.data-act-share-changed.v1
         ce_source:
           type: string
           enum:
@@ -723,6 +947,12 @@ components:
           type: string
           minLength: 8
           maxLength: 128
+        mandateid:
+          type:
+            - string
+            - 'null'
+          pattern: '^mnd-[0-9a-f]{8}$'
+          description: Optional agent delegation mandate reference emitted when an autonomous agent acts (`CON-39`).
         dataclass:
           $ref: '#/components/schemas/DataClassification'
         tenant_id:
@@ -1565,3 +1795,308 @@ components:
         expiresAt:
           type: string
           format: date-time
+    GuestAdHocChangedEnvelope:
+      type: object
+      description: Envelope wrapping a `GuestAdHocChanged` event payload (`EV-J3`).
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: GuestAdHocChanged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/GuestAdHocChangedPayload'
+    GuestAdHocChangedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - preauthId
+        - quoteId
+        - evseUid
+        - paymentId
+        - status
+        - authorizedAmountMinor
+        - capturedAmountMinor
+        - currency
+        - legalBasis
+        - accountRequired
+        - eventType
+      properties:
+        preauthId:
+          $ref: '#/components/schemas/Uuid'
+        quoteId:
+          $ref: '#/components/schemas/Uuid'
+        evseUid:
+          type: string
+          minLength: 3
+          maxLength: 64
+        paymentId:
+          type: string
+          minLength: 6
+          maxLength: 64
+        status:
+          type: string
+          enum:
+            - AUTHORIZED
+            - CAPTURED
+            - RELEASED
+            - DECLINED
+        authorizedAmountMinor:
+          type: integer
+          minimum: 0
+        capturedAmountMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          enum:
+            - TRY
+            - EUR
+            - AED
+        legalBasis:
+          type: string
+          const: AFIR_AD_HOC_STATUTORY
+        accountRequired:
+          type: boolean
+          const: false
+        eventType:
+          type: string
+          minLength: 4
+          maxLength: 64
+    EudiPidChangedEnvelope:
+      type: object
+      description: Envelope wrapping an `EudiPidChanged` event payload (`EV-J1`).
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: EudiPidChanged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/EudiPidChangedPayload'
+    EudiPidChangedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - bindingId
+        - driverRef
+        - emaid
+        - pidIssuerId
+        - pidCredentialHash
+        - holderJwkThumbprint
+        - assuranceLevel
+        - legalBasis
+        - status
+        - eventType
+      properties:
+        bindingId:
+          $ref: '#/components/schemas/Uuid'
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        emaid:
+          type: string
+          minLength: 6
+          maxLength: 32
+        pidIssuerId:
+          type: string
+          minLength: 2
+          maxLength: 128
+        pidCredentialHash:
+          type: string
+          minLength: 16
+          maxLength: 128
+        holderJwkThumbprint:
+          type: string
+          minLength: 16
+          maxLength: 128
+        assuranceLevel:
+          type: string
+          minLength: 2
+          maxLength: 32
+        legalBasis:
+          type: string
+          enum:
+            - EIDAS_2_ARF_PID_ONBOARDING
+        status:
+          type: string
+          enum:
+            - BOUND
+            - REJECTED
+            - REVOKED
+        eventType:
+          type: string
+          minLength: 4
+          maxLength: 64
+        rejectionReasonCode:
+          type:
+            - string
+            - 'null'
+        mandateId:
+          type:
+            - string
+            - 'null'
+    DataActShareChangedEnvelope:
+      type: object
+      description: Envelope wrapping a `DataActShareChanged` event payload (`EV-J4`).
+      additionalProperties: false
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - specVersion
+        - occurredAt
+        - source
+        - subject
+        - tenantId
+        - correlationId
+        - dataClassification
+        - payload
+      properties:
+        eventId:
+          $ref: '#/components/schemas/Uuid'
+        eventType:
+          type: string
+          const: DataActShareChanged
+        eventVersion:
+          type: integer
+          minimum: 1
+        specVersion:
+          type: string
+          const: '1.0'
+        occurredAt:
+          type: string
+          format: date-time
+        source:
+          type: string
+          const: urn:evpnc:service:consent-registry
+        subject:
+          $ref: '#/components/schemas/Uuid'
+        tenantId:
+          $ref: '#/components/schemas/TenantId'
+        correlationId:
+          type: string
+          minLength: 8
+          maxLength: 128
+        dataClassification:
+          type: string
+          const: pseudonymous
+        payload:
+          $ref: '#/components/schemas/DataActShareChangedPayload'
+    DataActShareChangedPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - shareId
+        - driverRef
+        - vehicleRef
+        - recipientId
+        - grantId
+        - status
+        - eventType
+        - dataCategories
+      properties:
+        shareId:
+          $ref: '#/components/schemas/Uuid'
+        driverRef:
+          $ref: '#/components/schemas/DriverRef'
+        vehicleRef:
+          $ref: '#/components/schemas/VehicleRef'
+        recipientId:
+          type: string
+          minLength: 2
+          maxLength: 128
+        grantId:
+          $ref: '#/components/schemas/Uuid'
+        status:
+          type: string
+          enum:
+            - PENDING_CONFIRMATION
+            - ACTIVE
+            - REVOKED
+            - EXPIRED
+        eventType:
+          type: string
+          minLength: 4
+          maxLength: 64
+        dataCategories:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/DataCategory'
+        mandateId:
+          type:
+            - string
+            - 'null'

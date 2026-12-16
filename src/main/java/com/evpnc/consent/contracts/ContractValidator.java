@@ -516,7 +516,9 @@ public final class ContractValidator {
         });
 
         for (String reqTopic : List.of("ev.consent.grant-changed.v1",
-            "ev.consent.grant-event-logged.v1", "ev.consent.decision-logged.v1")) {
+            "ev.consent.grant-event-logged.v1", "ev.consent.decision-logged.v1",
+            "ev.consent.guest-adhoc-changed.v1", "ev.consent.eudi-pid-changed.v1",
+            "ev.consent.data-act-share-changed.v1")) {
             if (!addresses.contains(reqTopic)) {
                 errors.add("asyncapi: missing required channel topic '" + reqTopic + "'");
             }
@@ -527,7 +529,8 @@ public final class ContractValidator {
         List<String> reqMsgs = List.of(
             "RoamingGrantActive", "RoamingGrantRevoked", "SafeguardChanged",
             "NoticePublished", "RightsRequestChanged", "RevocationPropagationStatusChanged",
-            "GrantEventLogged", "DecisionLogged"
+            "GrantEventLogged", "DecisionLogged",
+            "GuestAdHocChanged", "EudiPidChanged", "DataActShareChanged"
         );
         for (String reqMsg : reqMsgs) {
             if (!messages.has(reqMsg)) {

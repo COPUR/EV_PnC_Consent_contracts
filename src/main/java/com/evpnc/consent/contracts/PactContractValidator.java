@@ -99,7 +99,7 @@ public final class PactContractValidator {
     );
     private static final Set<String> KAFKA_HEADER_KEYS = Set.of(
         "ce_id", "ce_specversion", "ce_type", "ce_source", "ce_time",
-        "ce_subject", "traceparent", "correlationid", "dataclass", "tenant_id", "expires"
+        "ce_subject", "traceparent", "correlationid", "mandateid", "dataclass", "tenant_id", "expires"
     );
     private static final Set<String> INITIATED_BY_VALUES = Set.of(
         "DATA_SUBJECT", "DPO", "EDEVLET_BRIDGE", "SYSTEM"

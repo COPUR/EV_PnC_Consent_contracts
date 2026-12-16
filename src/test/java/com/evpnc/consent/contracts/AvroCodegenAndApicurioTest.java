@@ -8,8 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.evpnc.consent.events.v1.ConsentDecisionLoggedV1;
 import com.evpnc.consent.events.v1.ConsentGrantChangedV1;
 import com.evpnc.consent.events.v1.ConsentGrantEventLoggedV1;
+import com.evpnc.consent.events.v1.DataActShareChangedV1;
+import com.evpnc.consent.events.v1.DataActShareStatus;
 import com.evpnc.consent.events.v1.DecisionVerdict;
+import com.evpnc.consent.events.v1.EudiLegalBasis;
+import com.evpnc.consent.events.v1.EudiPidChangedV1;
+import com.evpnc.consent.events.v1.EudiPidStatus;
 import com.evpnc.consent.events.v1.GrantStatus;
+import com.evpnc.consent.events.v1.GuestAdHocChangedV1;
+import com.evpnc.consent.events.v1.GuestAdHocStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -45,7 +52,7 @@ class AvroCodegenAndApicurioTest {
         assertEquals(List.of(), codegen.verifyUpToDate(repoRoot()));
 
         List<Path> generated = codegen.generate(repoRoot().resolve("avro"), tempOut);
-        assertEquals(5, generated.size());
+        assertEquals(12, generated.size());
         Path srcRoot = repoRoot().resolve("src/main/java");
         for (Path outFile : generated) {
             Path rel = tempOut.relativize(outFile);
@@ -122,6 +129,60 @@ class AvroCodegenAndApicurioTest {
         );
         assertEquals(decisionLogged, ConsentDecisionLoggedV1.fromAvroBytes(decisionLogged.toAvroBytes()));
         assertNotNull(decisionLogged.toAvroRecord());
+    }
+
+    @Test
+    void generatedBindingsRoundTripAvroBinaryForEvJourneySchemas() throws IOException {
+        GuestAdHocChangedV1 guest = new GuestAdHocChangedV1(
+            "33333333-3333-4333-8333-333333333301",
+            "33333333-3333-4333-8333-333333333302",
+            "TR*CPO*E1",
+            "pay-guest-33333333",
+            GuestAdHocStatus.CAPTURED,
+            30000L,
+            24000L,
+            "TRY",
+            "AFIR_AD_HOC_STATUTORY",
+            false,
+            "GuestChargeCaptured",
+            1765526400000L
+        );
+        assertEquals(guest, GuestAdHocChangedV1.fromAvroBytes(guest.toAvroBytes()));
+        assertEquals(guest, GuestAdHocChangedV1.fromAvroRecord(guest.toAvroRecord()));
+
+        EudiPidChangedV1 eudi = new EudiPidChangedV1(
+            "55555555-5555-4555-8555-555555555501",
+            "drv_01J9Z8X7W6V5U4T3S2R1",
+            "TR*EMS*C0001*1",
+            "de-eudi-issuer-01",
+            "sha256:abcdef0123456789",
+            "jwk_thumbprint_01234567",
+            "HIGH",
+            EudiLegalBasis.EIDAS_2_ARF_PID_ONBOARDING,
+            EudiPidStatus.BOUND,
+            "EudiPidBound",
+            null,
+            "mnd-12345678",
+            1765526400000L
+        );
+        assertEquals(eudi, EudiPidChangedV1.fromAvroBytes(eudi.toAvroBytes()));
+        assertEquals(eudi, EudiPidChangedV1.fromAvroRecord(eudi.toAvroRecord()));
+
+        DataActShareChangedV1 share = new DataActShareChangedV1(
+            "66666666-6666-4666-8666-666666666601",
+            "drv_01J9Z8X7W6V5U4T3S2R1",
+            "vref-0123456789ab",
+            "oem-fleet-analytics",
+            "22222222-2222-4222-8222-222222222201",
+            DataActShareStatus.ACTIVE,
+            "DataActShareConfirmed",
+            List.of("CHARGING_SESSION_REF", "CDR_SETTLEMENT_DATA"),
+            "mnd-12345678",
+            1765526400000L
+        );
+        DataActShareChangedV1 decodedShare = DataActShareChangedV1.fromAvroBytes(share.toAvroBytes());
+        assertEquals(share, decodedShare);
+        assertThrows(UnsupportedOperationException.class, () -> decodedShare.dataCategories().add("EXTRA"));
     }
 
     @Test
@@ -217,7 +278,7 @@ class AvroCodegenAndApicurioTest {
 
             mode.set(1);
             List<String> incompatible = checker.checkRemoteCompatibility(baseUri, repoRoot());
-            assertEquals(3, incompatible.size());
+            assertEquals(6, incompatible.size());
             assertTrue(incompatible.get(0).contains("incompatible"));
 
             mode.set(2);

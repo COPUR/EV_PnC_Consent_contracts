@@ -1,0 +1,105 @@
+{
+  "type": "record",
+  "name": "SafeguardChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Compacted state event for KVKK Art. 9 cross-border transfer safeguards.",
+  "fields": [
+    {
+      "name": "safeguardId",
+      "type": "string"
+    },
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "version",
+      "type": "long",
+      "default": 1
+    },
+    {
+      "name": "hubId",
+      "type": "string"
+    },
+    {
+      "name": "destinationCountry",
+      "type": "string"
+    },
+    {
+      "name": "mechanism",
+      "type": {
+        "type": "enum",
+        "name": "SafeguardMechanism",
+        "symbols": [
+          "KVKK_ADEQUACY_DECISION",
+          "KVKK_STANDARD_CONTRACT",
+          "KVKK_BINDING_CORPORATE_RULES",
+          "KVKK_BOARD_AUTHORIZATION"
+        ]
+      }
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "SafeguardStatus",
+        "symbols": [
+          "ACTIVE",
+          "PENDING_NOTIFICATION",
+          "SUSPENDED",
+          "EXPIRED",
+          "REVOKED"
+        ]
+      }
+    },
+    {
+      "name": "changeType",
+      "type": {
+        "type": "enum",
+        "name": "SafeguardChangeType",
+        "symbols": [
+          "CREATED",
+          "ACTIVATED",
+          "SUSPENDED",
+          "EXPIRED",
+          "REVOKED",
+          "NOTIFICATION_UPDATED"
+        ]
+      }
+    },
+    {
+      "name": "boardNotificationRef",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "boardNotificationDate",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "effectiveFromEpochMillis",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "expiresAtEpochMillis",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "changedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

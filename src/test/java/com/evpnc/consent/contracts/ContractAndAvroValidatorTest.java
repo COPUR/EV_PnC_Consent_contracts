@@ -151,12 +151,36 @@ class ContractAndAvroValidatorTest {
 
         JsonNode manifest = JSON.readTree(
             Files.readString(avroDir.resolve("apicurio-registry-manifest.json"), StandardCharsets.UTF_8));
-        assertEquals(6, manifest.path("artifacts").size(),
-            "Apicurio manifest must register all 6 consent and EV-J Avro subjects");
+        Set<String> registeredFiles = new HashSet<>();
+        manifest.path("artifacts").forEach(a -> registeredFiles.add(a.path("schemaFile").asText("")));
+        assertTrue(registeredFiles.containsAll(List.of(
+            "ev.consent.guest-adhoc-changed.v1.avsc",
+            "ev.consent.eudi-pid-changed.v1.avsc",
+            "ev.consent.data-act-share-changed.v1.avsc"
+        )), "Apicurio manifest must register all EV-J Avro subjects");
 
         String gradleText = Files.readString(repoRoot().resolve("build.gradle"), StandardCharsets.UTF_8);
         assertTrue(gradleText.contains("options.release.set(25)"),
             "build.gradle must target Java 25 LTS via options.release.set(25)");
+    }
+
+    @Test
+    void allTenConsentTopicsHaveAvroSchemasAndApicurioManifestEntries() throws IOException {
+        Path avroDir = repoRoot().resolve("avro");
+        for (String fileName : List.of(
+            "ev.consent.safeguard-changed.v1.avsc",
+            "ev.consent.notice-published.v1.avsc",
+            "ev.consent.rights-request-changed.v1.avsc",
+            "ev.consent.revocation-propagation.v1.avsc"
+        )) {
+            assertTrue(Files.isRegularFile(avroDir.resolve(fileName)),
+                () -> "Missing remaining consent Avro schema: " + fileName);
+        }
+
+        JsonNode manifest = JSON.readTree(
+            Files.readString(avroDir.resolve("apicurio-registry-manifest.json"), StandardCharsets.UTF_8));
+        assertEquals(10, manifest.path("artifacts").size(),
+            "Apicurio manifest must register all 10 AsyncAPI/Avro subjects");
     }
 
     private static ObjectNode buildAuditRecord(

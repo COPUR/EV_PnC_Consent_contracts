@@ -23,7 +23,11 @@ public final class AvroCompatibilityValidator {
         "ev.consent.decision-logged.v1.avsc",
         "ev.consent.guest-adhoc-changed.v1.avsc",
         "ev.consent.eudi-pid-changed.v1.avsc",
-        "ev.consent.data-act-share-changed.v1.avsc"
+        "ev.consent.data-act-share-changed.v1.avsc",
+        "ev.consent.safeguard-changed.v1.avsc",
+        "ev.consent.notice-published.v1.avsc",
+        "ev.consent.rights-request-changed.v1.avsc",
+        "ev.consent.revocation-propagation.v1.avsc"
     );
 
     private static final Set<String> PII_FIELD_TOKENS = Set.of(

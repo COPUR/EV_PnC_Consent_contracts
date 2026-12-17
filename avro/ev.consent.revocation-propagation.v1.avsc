@@ -1,0 +1,77 @@
+{
+  "type": "record",
+  "name": "RevocationPropagationChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Compacted state event tracking revocation propagation delivery within the 15-minute SLA.",
+  "fields": [
+    {
+      "name": "taskId",
+      "type": "string"
+    },
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "grantId",
+      "type": "string"
+    },
+    {
+      "name": "grantVersion",
+      "type": "long",
+      "default": 2
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "hubId",
+      "type": "string"
+    },
+    {
+      "name": "purposeCode",
+      "type": "string"
+    },
+    {
+      "name": "reasonCode",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "PropagationStatus",
+        "symbols": [
+          "PENDING",
+          "DELIVERED",
+          "FAILED_RETRYABLE",
+          "DEAD_LETTER"
+        ]
+      }
+    },
+    {
+      "name": "attemptCount",
+      "type": "int",
+      "default": 0
+    },
+    {
+      "name": "dueAtEpochMillis",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "deliveredAtEpochMillis",
+      "type": [
+        "null",
+        "long"
+      ],
+      "default": null
+    },
+    {
+      "name": "changedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

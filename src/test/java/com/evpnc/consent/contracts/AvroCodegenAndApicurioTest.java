@@ -17,6 +17,17 @@ import com.evpnc.consent.events.v1.EudiPidStatus;
 import com.evpnc.consent.events.v1.GrantStatus;
 import com.evpnc.consent.events.v1.GuestAdHocChangedV1;
 import com.evpnc.consent.events.v1.GuestAdHocStatus;
+import com.evpnc.consent.events.v1.NoticePublishedV1;
+import com.evpnc.consent.events.v1.NoticeStatus;
+import com.evpnc.consent.events.v1.PropagationStatus;
+import com.evpnc.consent.events.v1.RevocationPropagationChangedV1;
+import com.evpnc.consent.events.v1.RightsRequestChangedV1;
+import com.evpnc.consent.events.v1.RightsRequestStatus;
+import com.evpnc.consent.events.v1.RightsRequestType;
+import com.evpnc.consent.events.v1.SafeguardChangeType;
+import com.evpnc.consent.events.v1.SafeguardChangedV1;
+import com.evpnc.consent.events.v1.SafeguardMechanism;
+import com.evpnc.consent.events.v1.SafeguardStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -52,7 +63,7 @@ class AvroCodegenAndApicurioTest {
         assertEquals(List.of(), codegen.verifyUpToDate(repoRoot()));
 
         List<Path> generated = codegen.generate(repoRoot().resolve("avro"), tempOut);
-        assertEquals(12, generated.size());
+        assertEquals(23, generated.size());
         Path srcRoot = repoRoot().resolve("src/main/java");
         for (Path outFile : generated) {
             Path rel = tempOut.relativize(outFile);
@@ -186,6 +197,74 @@ class AvroCodegenAndApicurioTest {
     }
 
     @Test
+    void generatedBindingsRoundTripAvroBinaryForRemainingConsentTopics() throws IOException {
+        SafeguardChangedV1 safeguard = new SafeguardChangedV1(
+            "77777777-7777-4777-8777-777777777701",
+            "tr-evpnc-emsp-01",
+            1L,
+            "gireve",
+            "FR",
+            SafeguardMechanism.KVKK_STANDARD_CONTRACT,
+            SafeguardStatus.ACTIVE,
+            SafeguardChangeType.ACTIVATED,
+            "KVKK-SCC-2026-001",
+            "2026-12-01",
+            1765526400000L,
+            null,
+            1765526400000L
+        );
+        assertEquals(safeguard, SafeguardChangedV1.fromAvroBytes(safeguard.toAvroBytes()));
+        assertEquals(safeguard, SafeguardChangedV1.fromAvroRecord(safeguard.toAvroRecord()));
+
+        NoticePublishedV1 notice = new NoticePublishedV1(
+            "88888888-8888-4888-8888-888888888801",
+            "tr-evpnc-emsp-01",
+            "ROAMING_TOKEN_SYNC",
+            "v1.2.0",
+            "tr-TR",
+            "sha256:" + "a".repeat(64),
+            NoticeStatus.ACTIVE,
+            1765526400000L
+        );
+        assertEquals(notice, NoticePublishedV1.fromAvroBytes(notice.toAvroBytes()));
+
+        RightsRequestChangedV1 rights = new RightsRequestChangedV1(
+            "99999999-9999-4999-8999-999999999901",
+            "tr-evpnc-emsp-01",
+            1L,
+            "drv_01J9Z8X7W6V5U4T3S2R1",
+            RightsRequestType.ERASURE,
+            RightsRequestStatus.FULFILLED,
+            List.of("22222222-2222-4222-8222-222222222201"),
+            1766131200000L,
+            1768118400000L,
+            1765526400000L
+        );
+        RightsRequestChangedV1 decodedRights = RightsRequestChangedV1.fromAvroBytes(rights.toAvroBytes());
+        assertEquals(rights, decodedRights);
+        assertThrows(UnsupportedOperationException.class,
+            () -> decodedRights.revokedGrantIds().add("extra"));
+
+        RevocationPropagationChangedV1 prop = new RevocationPropagationChangedV1(
+            "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01",
+            "tr-evpnc-emsp-01",
+            "22222222-2222-4222-8222-222222222201",
+            2L,
+            "drv_01J9Z8X7W6V5U4T3S2R1",
+            "gireve",
+            "ROAMING_TOKEN_SYNC",
+            "USER_WITHDREW_CONSENT",
+            PropagationStatus.DELIVERED,
+            1,
+            1765527300000L,
+            1765526450000L,
+            1765526450000L
+        );
+        assertEquals(prop, RevocationPropagationChangedV1.fromAvroBytes(prop.toAvroBytes()));
+        assertEquals(prop, RevocationPropagationChangedV1.fromAvroRecord(prop.toAvroRecord()));
+    }
+
+    @Test
     void apicurioRegistryManifestAndFingerprintsPassValidation() throws IOException {
         ContractValidator cv = new ContractValidator();
         JsonNode asyncApi = cv.parseStrictYaml(
@@ -278,7 +357,7 @@ class AvroCodegenAndApicurioTest {
 
             mode.set(1);
             List<String> incompatible = checker.checkRemoteCompatibility(baseUri, repoRoot());
-            assertEquals(6, incompatible.size());
+            assertEquals(10, incompatible.size());
             assertTrue(incompatible.get(0).contains("incompatible"));
 
             mode.set(2);

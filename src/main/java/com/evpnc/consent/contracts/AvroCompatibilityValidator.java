@@ -20,7 +20,10 @@ public final class AvroCompatibilityValidator {
     private static final List<String> REQUIRED_SCHEMAS = List.of(
         "ev.consent.grant-changed.v1.avsc",
         "ev.consent.grant-event-logged.v1.avsc",
-        "ev.consent.decision-logged.v1.avsc"
+        "ev.consent.decision-logged.v1.avsc",
+        "ev.consent.guest-adhoc-changed.v1.avsc",
+        "ev.consent.eudi-pid-changed.v1.avsc",
+        "ev.consent.data-act-share-changed.v1.avsc"
     );
 
     private static final Set<String> PII_FIELD_TOKENS = Set.of(

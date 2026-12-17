@@ -35,7 +35,10 @@ public final class ApicurioCompatibilityChecker {
     private static final Map<String, String> REQUIRED_SCHEMA_TOPICS = Map.of(
         "ev.consent.grant-changed.v1.avsc", "ev.consent.grant-changed.v1",
         "ev.consent.grant-event-logged.v1.avsc", "ev.consent.grant-event-logged.v1",
-        "ev.consent.decision-logged.v1.avsc", "ev.consent.decision-logged.v1"
+        "ev.consent.decision-logged.v1.avsc", "ev.consent.decision-logged.v1",
+        "ev.consent.guest-adhoc-changed.v1.avsc", "ev.consent.guest-adhoc-changed.v1",
+        "ev.consent.eudi-pid-changed.v1.avsc", "ev.consent.eudi-pid-changed.v1",
+        "ev.consent.data-act-share-changed.v1.avsc", "ev.consent.data-act-share-changed.v1"
     );
 
     private final ObjectMapper jsonMapper = new ObjectMapper();

@@ -1,0 +1,67 @@
+{
+  "type": "record",
+  "name": "DataActShareChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "EU Data Act (EU 2023/2854) vehicle and charging third-party data-share state event (EV-J4 / EV-13).",
+  "fields": [
+    {
+      "name": "shareId",
+      "type": "string"
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "vehicleRef",
+      "type": "string"
+    },
+    {
+      "name": "recipientId",
+      "type": "string"
+    },
+    {
+      "name": "grantId",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "DataActShareStatus",
+        "symbols": [
+          "PENDING_CONFIRMATION",
+          "ACTIVE",
+          "REVOKED",
+          "EXPIRED"
+        ]
+      }
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "DataActShareCreated"
+    },
+    {
+      "name": "dataCategories",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "mandateId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "updatedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "type": "record",
+  "name": "GuestAdHocChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "AFIR guest ad-hoc non-account charging preauth and capture state event (EV-J3 / EV-06 / EV-07).",
+  "fields": [
+    {
+      "name": "preauthId",
+      "type": "string"
+    },
+    {
+      "name": "quoteId",
+      "type": "string"
+    },
+    {
+      "name": "evseUid",
+      "type": "string"
+    },
+    {
+      "name": "paymentId",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "GuestAdHocStatus",
+        "symbols": [
+          "AUTHORIZED",
+          "CAPTURED",
+          "RELEASED",
+          "DECLINED"
+        ]
+      }
+    },
+    {
+      "name": "authorizedAmountMinor",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "capturedAmountMinor",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "TRY"
+    },
+    {
+      "name": "legalBasis",
+      "type": "string",
+      "default": "AFIR_AD_HOC_STATUTORY"
+    },
+    {
+      "name": "accountRequired",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "default": "GuestPreauthAuthorized"
+    },
+    {
+      "name": "updatedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

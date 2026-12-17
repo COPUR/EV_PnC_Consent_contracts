@@ -9,9 +9,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.apache.avro.Schema;
 import org.junit.jupiter.api.Test;
 
@@ -97,6 +100,63 @@ class ContractAndAvroValidatorTest {
         ContractValidator v = new ContractValidator();
         assertThrows(IOException.class, () -> v.parseStrictYaml("a: 1\na: 2\n"));
         assertThrows(IOException.class, () -> v.parseStrictYaml("root:\n\tchild: 1\n"));
+    }
+
+    @Test
+    void evJourneyEventsAreDeclaredWithMandateHeaderAndZeroPii() throws IOException {
+        ContractValidator v = new ContractValidator();
+        JsonNode asyncApi = v.parseStrictYaml(
+            Files.readString(repoRoot().resolve("asyncapi/roaming-consent-events-v1.yaml"), StandardCharsets.UTF_8));
+
+        Set<String> addresses = new HashSet<>();
+        asyncApi.path("channels").properties().forEach(e -> addresses.add(e.getValue().path("address").asText("")));
+        for (String topic : List.of(
+            "ev.consent.guest-adhoc-changed.v1",
+            "ev.consent.eudi-pid-changed.v1",
+            "ev.consent.data-act-share-changed.v1"
+        )) {
+            assertTrue(addresses.contains(topic), () -> "Missing EV-J channel topic: " + topic);
+        }
+
+        JsonNode headersSchema = asyncApi.path("components").path("schemas").path("KafkaEventHeaders");
+        assertTrue(headersSchema.path("properties").has("mandateid"),
+            "KafkaEventHeaders must define optional mandateid CloudEvents header");
+        Set<String> ceTypes = new HashSet<>();
+        headersSchema.path("properties").path("ce_type").path("enum").forEach(n -> ceTypes.add(n.asText()));
+        for (String topic : List.of(
+            "ev.consent.guest-adhoc-changed.v1",
+            "ev.consent.eudi-pid-changed.v1",
+            "ev.consent.data-act-share-changed.v1"
+        )) {
+            assertTrue(ceTypes.contains(topic), () -> "KafkaEventHeaders.ce_type missing: " + topic);
+        }
+
+        JsonNode messages = asyncApi.path("components").path("messages");
+        for (String msg : List.of("GuestAdHocChanged", "EudiPidChanged", "DataActShareChanged")) {
+            assertTrue(messages.has(msg), () -> "Missing AsyncAPI message: " + msg);
+        }
+    }
+
+    @Test
+    void evJourneyAvroSchemasAndJava25ReleaseAreConfigured() throws IOException {
+        Path avroDir = repoRoot().resolve("avro");
+        for (String fileName : List.of(
+            "ev.consent.guest-adhoc-changed.v1.avsc",
+            "ev.consent.eudi-pid-changed.v1.avsc",
+            "ev.consent.data-act-share-changed.v1.avsc"
+        )) {
+            assertTrue(Files.isRegularFile(avroDir.resolve(fileName)),
+                () -> "Missing EV-J Avro schema: " + fileName);
+        }
+
+        JsonNode manifest = JSON.readTree(
+            Files.readString(avroDir.resolve("apicurio-registry-manifest.json"), StandardCharsets.UTF_8));
+        assertEquals(6, manifest.path("artifacts").size(),
+            "Apicurio manifest must register all 6 consent and EV-J Avro subjects");
+
+        String gradleText = Files.readString(repoRoot().resolve("build.gradle"), StandardCharsets.UTF_8);
+        assertTrue(gradleText.contains("options.release.set(25)"),
+            "build.gradle must target Java 25 LTS via options.release.set(25)");
     }
 
     private static ObjectNode buildAuditRecord(

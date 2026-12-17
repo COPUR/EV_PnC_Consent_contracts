@@ -71,6 +71,50 @@
       "validityRule": "FULL",
       "canonicalFingerprintSha256": "8d72beb0232e5226ae38aa581adeb6169aaa0fface3f600fdf58a0b6969b4694",
       "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.safeguard-changed.v1-value",
+      "topic": "ev.consent.safeguard-changed.v1",
+      "schemaFile": "ev.consent.safeguard-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.SafeguardChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "94a6a62a07563b0ceee3414f4f5c0d85c65bcdfcd1c8c3cdf4c600ec1046d7e5",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.notice-published.v1-value",
+      "topic": "ev.consent.notice-published.v1",
+      "schemaFile": "ev.consent.notice-published.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.NoticePublishedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "6e9ccd8cdefdc198eced2a93f39292b52ff0b008687befed558578b2fa1f2324",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.rights-request-changed.v1-value",
+      "topic": "ev.consent.rights-request-changed.v1",
+      "schemaFile": "ev.consent.rights-request-changed.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.RightsRequestChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "9c3ced64a6f1ed8b8813d265c7c452c0a35fad9e33bf77d24ac2b8619a36170f",
+      "baselineSchemas": []
+    },
+    {
+      "artifactId": "ev.consent.revocation-propagation.v1-value",
+      "topic": "ev.consent.revocation-propagation.v1",
+      "schemaFile": "ev.consent.revocation-propagation.v1.avsc",
+      "recordName": "com.evpnc.consent.events.v1.RevocationPropagationChangedV1",
+      "artifactType": "AVRO",
+      "compatibilityRule": "BACKWARD_TRANSITIVE",
+      "validityRule": "FULL",
+      "canonicalFingerprintSha256": "b0c73a3b366de6fe0b7d9c36dcd74be145927f57303cb5ecf5f9ba361097ec62",
+      "baselineSchemas": []
     }
   ]
 }

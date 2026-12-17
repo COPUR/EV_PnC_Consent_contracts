@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "NoticePublishedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Compacted state event for versioned privacy notices published via consent registry.",
+  "fields": [
+    {
+      "name": "noticeId",
+      "type": "string"
+    },
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "purposeCode",
+      "type": "string"
+    },
+    {
+      "name": "noticeVersion",
+      "type": "string"
+    },
+    {
+      "name": "language",
+      "type": "string"
+    },
+    {
+      "name": "contentHash",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "NoticeStatus",
+        "symbols": [
+          "ACTIVE",
+          "SUPERSEDED",
+          "WITHDRAWN"
+        ]
+      }
+    },
+    {
+      "name": "publishedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

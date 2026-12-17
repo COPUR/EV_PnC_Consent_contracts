@@ -38,7 +38,11 @@ public final class ApicurioCompatibilityChecker {
         "ev.consent.decision-logged.v1.avsc", "ev.consent.decision-logged.v1",
         "ev.consent.guest-adhoc-changed.v1.avsc", "ev.consent.guest-adhoc-changed.v1",
         "ev.consent.eudi-pid-changed.v1.avsc", "ev.consent.eudi-pid-changed.v1",
-        "ev.consent.data-act-share-changed.v1.avsc", "ev.consent.data-act-share-changed.v1"
+        "ev.consent.data-act-share-changed.v1.avsc", "ev.consent.data-act-share-changed.v1",
+        "ev.consent.safeguard-changed.v1.avsc", "ev.consent.safeguard-changed.v1",
+        "ev.consent.notice-published.v1.avsc", "ev.consent.notice-published.v1",
+        "ev.consent.rights-request-changed.v1.avsc", "ev.consent.rights-request-changed.v1",
+        "ev.consent.revocation-propagation.v1.avsc", "ev.consent.revocation-propagation.v1"
     );
 
     private final ObjectMapper jsonMapper = new ObjectMapper();

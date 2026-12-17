@@ -1,0 +1,81 @@
+{
+  "type": "record",
+  "name": "RightsRequestChangedV1",
+  "namespace": "com.evpnc.consent.events.v1",
+  "doc": "Compacted state event for KVKK Art. 11 / GDPR data-subject rights requests.",
+  "fields": [
+    {
+      "name": "requestId",
+      "type": "string"
+    },
+    {
+      "name": "tenantId",
+      "type": "string"
+    },
+    {
+      "name": "version",
+      "type": "long",
+      "default": 1
+    },
+    {
+      "name": "driverRef",
+      "type": "string"
+    },
+    {
+      "name": "rightType",
+      "type": {
+        "type": "enum",
+        "name": "RightsRequestType",
+        "symbols": [
+          "ACCESS",
+          "EXPORT",
+          "RECTIFICATION",
+          "ERASURE",
+          "WITHDRAWAL",
+          "OBJECTION",
+          "RESTRICTION"
+        ]
+      }
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "RightsRequestStatus",
+        "symbols": [
+          "OPEN",
+          "IN_PROGRESS",
+          "RESOLVED",
+          "SUBMITTED",
+          "IN_REVIEW",
+          "FULFILLED",
+          "PARTIALLY_FULFILLED",
+          "REJECTED"
+        ]
+      }
+    },
+    {
+      "name": "revokedGrantIds",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": []
+    },
+    {
+      "name": "targetDueAtEpochMillis",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "legalDueAtEpochMillis",
+      "type": "long",
+      "default": 0
+    },
+    {
+      "name": "changedAtEpochMillis",
+      "type": "long",
+      "default": 0
+    }
+  ]
+}

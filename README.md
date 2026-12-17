@@ -59,7 +59,7 @@ flowchart LR
 
 ### 4.4 Technology (owner: technology-architect; cicd-devsecops for the pipeline)
 
-- **Current state:** Java `26` toolchain with Java 25 LTS bytecode/API target (`options.release.set(25)` in `build.gradle`), Gradle `9.8.2`, Jackson `2.19.2` (`jackson-databind`, `jackson-dataformat-yaml`), Apache Avro `1.12.0`, JUnit `5.12.2`, Checkstyle `10.26.1` (`maxWarnings = 0`), JaCoCo `0.8.16` (`>= 85%` line coverage), `-Xlint:all -Werror`, zero Python (`ADR-0021`), and SHA-pinned workflows (`ci.yml`, `auditor.yml`, `review.yml` pinned to `EV_PNC_infra-modules@d7c0ab4a`, `forbid-python: true`, `ci-approver`, `RC-[0-9]+` PR title enforcement).
+- **Current state:** Java 25 LTS build & CI (`validate contracts (Java 25)`, `options.release.set(25)` in `build.gradle`, configurable `vars.CI_RUNNER_LABELS` runner), Gradle `9.8.2`, Jackson `2.19.2` (`jackson-databind`, `jackson-dataformat-yaml`), Apache Avro `1.12.0`, JUnit `5.12.2`, Checkstyle `10.26.1` (`maxWarnings = 0`), JaCoCo `0.8.16` (`>= 85%` line coverage), `-Xlint:all -Werror`, zero Python (`ADR-0021`), and SHA-pinned workflows (`ci.yml`, `auditor.yml`, `review.yml` pinned to `EV_PNC_infra-modules@d7c0ab4a`, `forbid-python: true`, `ci-approver`, `RC-[0-9]+` PR title enforcement).
 - **Target vision:** Automated `PLT-71` / `PLT-76` CI gate verifying README sections 2–3 against the service manifest, pushing idempotent shard updates to `COPUR/Api-Souq-Plus` via scoped GitHub App, and checking staging Apicurio schema evolution in CI.
 - **Gaps:** `PLT-70` manifest file, `PLT-71` / `PLT-76` ASP sync workflow integration, and live staging Apicurio endpoint (`TODO.md`) are open.
 
